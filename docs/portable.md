@@ -1,6 +1,6 @@
 # Portable site · alpha 04
 
-Use this feature only with disposable data and an independent backup. A portable package can contain password hashes, keys, private uploads and customer records. Store it outside all public paths. There is no importer, encryption or restore in this release.
+Use this feature only with disposable data and an independent backup. A portable package can contain password hashes, keys, private uploads and customer records. Store it outside all public paths. Read the [private inbox](import.md) and [limited restore lab](restore.md) guides. Packages are unencrypted.
 
 ## Create a package
 

@@ -3,7 +3,7 @@
 	const root = document.getElementById('ss');
 	if (!root) return;
 	const el = name => document.getElementById('ss-' + name);
-	const form = root.querySelector('form');
+	const form = el('files');
 	const selected = () => [...form.querySelectorAll('input:checked')].map(node => node.value);
 	const doctor = JSON.parse(el('info').textContent);
 	const bytes = n => (n / 1048576).toFixed(2) + ' MiB';

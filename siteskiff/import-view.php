@@ -17,6 +17,11 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	<div id="ssi-card" hidden>
 		<div class="ss-columns" id="ssi-preview"></div>
 		<p>Destination accounts, logins and administrator settings stay in place. Existing GUIDs remain unchanged. Estimates include space for staging and rollback. Confirm database storage separately.</p>
+		<details><summary>Rehearse a selective restore</summary>
+			<p>Use a disposable local or staging site with writers and outgoing integrations stopped. The command below prepares eight content tables without replacing live data. Only use packages you trust. Destination user IDs must already match.</p>
+			<pre>wp siteskiff restore prepare --scope=content --offline --trusted --user=ADMIN</pre>
+			<p>For supported image files choose images or both. Review the plan and recovery steps in docs/restore.md before switching. Production is blocked.</p>
+		</details>
 		<button type="button" id="ssi-report" class="ss-secondary">Save summary</button>
 	</div>
 	<div class="ss-actions">

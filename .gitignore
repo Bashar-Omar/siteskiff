@@ -8,3 +8,4 @@ vendor/
 __pycache__/
 wp-config.php
 *.ssdb
+private-inventory.json

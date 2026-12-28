@@ -25,7 +25,7 @@ if ( ! current_user_can( 'export' ) ) {
 			<div><b>Database tables</b><ul id="ss-tables"></ul></div>
 			<div><b>Outside this backup</b><ul id="ss-excluded"></ul></div>
 		</div>
-		<label><input type="checkbox" id="ss-private"> I reviewed the tables and will store this unencrypted package privately. Site restore is unavailable.</label>
+		<label><input type="checkbox" id="ss-private"> I reviewed the tables and will store this unencrypted package privately. Only selective lab restores are available.</label>
 		<button type="button" id="ss-bundle" disabled>Scan files for review</button>
 	</div>
 </details>

@@ -35,7 +35,7 @@
 		el('file').disabled = el('refresh').disabled = busy;
 		el('upload').textContent = receiving ? 'Verify file and resume' : 'Upload';
 		el('inspect').hidden = busy || phase !== 'uploaded';
-		el('clear').hidden = busy || phase === 'empty';
+		el('clear').hidden = busy || phase === 'empty' || !!job.restore;
 		el('progress').hidden = !receiving;
 		el('progress').value = receiving ? job.received / job.size : 0;
 		el('pause').hidden = !receiving || !busy;
@@ -59,6 +59,10 @@
 			['Storage estimate',size(report.estimated_bytes) + ' · ' + report.storage.replaceAll('_',' ')],
 			['Database reserve',size(report.db_reserve_estimate)],['Core version',report.core_match ? 'Matches' : 'Different']
 		];
+		if (job.restore) {
+			const run = job.restore;
+			fields.push(['Restore phase',run.phase],['Scope',run.scope],['Staged content',run.tables + ' tables · ' + run.images + ' images']);
+		}
 		el('preview').replaceChildren(...fields.map(([key,value]) => {
 			const card = document.createElement('div');
 			const label = document.createElement('small');

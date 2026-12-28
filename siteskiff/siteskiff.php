@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.5.0-alpha.1
+ * Version: 0.6.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -11,15 +11,33 @@
 namespace SiteSkiff;
 defined( 'ABSPATH' ) || exit;
 
+// Isolate signed self-checks from incidental WordPress side effects.
+if ( isset( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ) && 'production' !== wp_get_environment_type() ) {
+	add_action( 'plugins_loaded', static function () {
+		$token = (string) $_SERVER['HTTP_X_SITESKIFF_PROBE'];
+		$time = (int) substr( $token, 0, 10 );
+		if ( abs( time() - $time ) > 45 || ! hash_equals( $time . '.' . hash_hmac( 'sha256', 'siteskiff-test-' . $time, wp_salt( 'nonce' ) ), $token ) ) {
+			return;
+		}
+		add_filter( 'wp_navigation_should_create_fallback', '__return_false', PHP_INT_MAX );
+		add_filter( 'pre_wp_mail', '__return_false', PHP_INT_MAX );
+		add_filter( 'pre_http_request', static fn() => new \WP_Error( 'siteskiff_offline' ), PHP_INT_MAX );
+		add_filter( 'pre_schedule_event', '__return_false', PHP_INT_MAX );
+		remove_action( 'wp_loaded', '_wp_cron' );
+		remove_action( 'shutdown', '_wp_cron' );
+	}, -100 );
+}
+
 if ( is_multisite() || ( ! is_admin() && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
 	return;
 }
 register_deactivation_hook( __FILE__, static function () {
 	wp_unschedule_hook( 'siteskiff_expire' );
+	wp_unschedule_hook( 'siteskiff_local_run' );
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -28,7 +46,12 @@ register_deactivation_hook( __FILE__, static function () {
 		$jobs->cleanup( (int) $user_id );
 	} );
 	$database = new Database\Controller( $jobs );
+	$runner = new Schedule\Runner( $jobs, $database );
+	add_action( Schedule\Runner::HOOK, array( $runner, 'cron' ), 10, 2 );
 	if ( is_admin() ) {
+		$settings = new Schedule\Admin( $runner );
+		add_action( 'admin_post_siteskiff_schedule', array( $settings, 'save' ) );
+		add_action( 'siteskiff_schedule_view', array( $settings, 'view' ) );
 		add_action( 'wp_ajax_siteskiff_import', array( new Import\Controller( $jobs ), 'ajax' ) );
 		add_action( 'admin_post_siteskiff_database', array( $database, 'download' ) );
 		( new Admin( $catalog, new Archive(), $jobs, $database ) )->register();
@@ -37,6 +60,7 @@ register_deactivation_hook( __FILE__, static function () {
 		add_action( 'admin_post_siteskiff_stream', array( $jobs, 'stream' ) );
 	}
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		\WP_CLI::add_command( 'siteskiff restore', new Restore\Command( $jobs, $database ) );
 		\WP_CLI::add_command( 'siteskiff plan', static function ( $args, $assoc ) use ( $catalog, $database, $jobs ) {
 			try {
 				if ( ! JobController::allowed() || ! current_user_can( 'export' ) || $args || array_diff_key( $assoc, array( 'recipe' => true ) ) || 'portable' !== ( $assoc['recipe'] ?? 'portable' ) ) {

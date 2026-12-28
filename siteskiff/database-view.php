@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 		<?php endforeach; ?>
 		</div>
 		<p id="ss-related" role="status"></p>
-		<label><input type="checkbox" name="private_backup" value="1" required> I will store this unencrypted backup privately. I understand it has no site restore yet.</label>
+		<label><input type="checkbox" name="private_backup" value="1" required> I will store this unencrypted backup privately. I understand standalone database imports are unavailable.</label>
 		<button type="submit" disabled>Download database</button>
 		<small>Single request, no resume. For longer exports use WP-CLI. Verify the file with tools/database.py.</small>
 	</form>

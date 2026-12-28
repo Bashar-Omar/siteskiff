@@ -59,3 +59,8 @@
 .ss-inbox input[type=file]{max-width:100%}
 .ss-inbox label{flex-wrap:wrap}
 .ss-inbox #ssi-error{color:#a03722}
+#ss-schedules .ss-columns{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+#ss-schedules form{padding:18px}
+#ss-schedules label{flex-wrap:wrap;padding:10px;font-size:13px}
+#ss-schedules small{display:inline-block;margin-bottom:10px}
+#ss-schedules p[role=alert]{color:#95350e;font-weight:600}

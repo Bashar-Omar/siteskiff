@@ -36,3 +36,5 @@ python3 tools/test_portable.py
 ```
 
 After the portable fixtures, run php tests/import.php and node --check siteskiff/import.js. Exercise a paused transfer and a malformed package on a disposable site before changing the inbox protocol.
+
+The restore suite requires the same isolated ssk_test schema as the database fixture. Run php tests/restore.php to create and reverse disposable shadow tables. Also run php tests/schedule.php and python3 tools/test_batch.py. Keep the standalone emergency runner and restore guide aligned with the installed release.

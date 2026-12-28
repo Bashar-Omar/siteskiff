@@ -19,6 +19,8 @@ jobs:
       - run: php -d memory_limit=32M tests/portable.php
       - run: python3 tools/test_portable.py
       - run: php tests/import.php
+      - run: php tests/schedule.php
+      - run: python3 tools/test_batch.py
       - run: node --check siteskiff/import.js
       - run: python3 tools/viewer.py fixture-1.ssk.zip inventory.html
   database:
@@ -42,3 +44,6 @@ jobs:
         env:
           SSK_TEST_PASSWORD: siteskiff-fixture
       - run: python3 tools/test_database.py
+      - run: php tests/restore.php
+        env:
+          SSK_TEST_PASSWORD: siteskiff-fixture

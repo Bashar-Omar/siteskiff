@@ -2,11 +2,11 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.5.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.6.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
-> Experimental. Use a disposable site with synthetic data. No site restore, encryption, cloud destination or server-to-server transfer yet. Keep an independent tested backup. Files may contain secrets.
+> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. No encryption, cloud destination or direct transfer yet. Keep an independent tested backup. Files may contain secrets.
 
 [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
@@ -19,6 +19,11 @@ python3 -m zipfile -c siteskiff.zip siteskiff
 ```
 
 Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
+
+## Restore and automate
+
+- [Selective restore lab](docs/restore.md) covers content tables, images, explicit approval, health checks and emergency rollback.
+- [Local schedules and batch planning](docs/automation.md) covers separate file and InnoDB jobs, retention and read-only multi-site planning.
 
 ## Inspect a package
 

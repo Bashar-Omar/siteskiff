@@ -20,6 +20,10 @@ final class Inbox {
 			$summary['source'] = array_intersect_key( $s['manifest']['scope'], array_flip( array( 'home', 'siteurl', 'wordpress' ) ) );
 			$summary['destination'] = array_intersect_key( $s['target'], array_flip( array( 'home', 'siteurl' ) ) );
 		}
+		if ( isset( $s['plan'] ) ) {
+			$summary['restore'] = \SiteSkiff\Restore\Coordinator::report( $s );
+			$summary['report']['current_restore'] = $summary['restore'];
+		}
 		return $summary;
 	}
 

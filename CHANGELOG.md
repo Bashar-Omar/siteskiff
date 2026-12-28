@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0-alpha.1 • 2026-12-28
+
+- Added isolated CLI content and image restore, private staging, destination fingerprints, a durable journal, health checks and emergency reversal.
+- Added opt-in local schedules, calendar retention, pinned copies, cron warnings and history downloads.
+- Added operator-controlled batch planning and MariaDB restore fixtures. Production, stores and full-site restoration remain unsupported.
+
 ## 0.5.0-alpha.1 • 2026-12-28
 
 - Added a resumable private inbox, server package selection and read-only stream inspection.

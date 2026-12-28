@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 final class Controller {
 	public function __construct( private JobController $jobs ) {}
 
-	private function connect(): Capture {
+	public function connection(): \mysqli {
 		global $wpdb;
 		if ( ! JobController::allowed() || ! current_user_can( 'export' ) || ! extension_loaded( 'mysqli' ) ||
 			! ( $wpdb->dbh instanceof \mysqli ) || file_exists( WP_CONTENT_DIR . '/db.php' ) ) {
@@ -25,7 +25,12 @@ final class Controller {
 		if ( ! @$db->real_connect( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $socket, $flags ) ) {
 			throw new \RuntimeException( 'database_io' );
 		}
-		return new Capture( $db, $wpdb->prefix );
+		return $db;
+	}
+
+	private function connect(): Capture {
+		global $wpdb;
+		return new Capture( $this->connection(), $wpdb->prefix );
 	}
 
 	public function capture( array $tables, $fp ): array {
