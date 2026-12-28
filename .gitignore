@@ -1,0 +1,9 @@
+node_modules/
+vendor/
+*.zip
+*.sql
+*.log
+.env*
+*.ssk
+__pycache__/
+wp-config.php

@@ -1,0 +1,74 @@
+<?php
+namespace SiteSkiff;
+defined( 'ABSPATH' ) || exit;
+
+final class Admin {
+	public function __construct( private Catalog $catalog, private Archive $archive ) {}
+
+	public function register(): void {
+		add_action( 'admin_menu', array( $this, 'menu' ) );
+		add_action( 'admin_post_siteskiff_export', array( $this, 'download' ) );
+	}
+
+	private function allowed(): bool {
+		return current_user_can( 'manage_options' ) && current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' );
+	}
+
+	public function menu(): void {
+		if ( $this->allowed() ) {
+			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
+			add_action( 'load-' . $hook, static function () {
+				wp_enqueue_style( 'siteskiff', plugins_url( '../admin.css', __FILE__ ), array(), '0.1.0' );
+			} );
+		}
+	}
+
+	public function page(): void {
+		if ( ! $this->allowed() ) {
+			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
+		}
+		$items = $this->catalog->items();
+		$ready = (bool) $this->archive->temp_root();
+		require dirname( __DIR__ ) . '/view.php';
+	}
+
+	public function download(): void {
+		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! $this->allowed() ) {
+			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'siteskiff_export' );
+		$root = $this->archive->temp_root();
+		try {
+			$keys  = isset( $_POST['components'] ) && is_array( $_POST['components'] ) ? wp_unslash( $_POST['components'] ) : array();
+			$items = $this->catalog->select( $keys );
+			if ( ! $root || headers_sent() ) {
+				throw new \RuntimeException();
+			}
+			$dir = $root . '/siteskiff-' . bin2hex( random_bytes( 16 ) );
+			if ( ! mkdir( $dir, 0700 ) ) {
+				throw new \RuntimeException();
+			}
+			$file = $dir . '/components.zip';
+			register_shutdown_function( static function () use ( $file, $dir ) {
+				if ( is_file( $file ) ) {
+					unlink( $file );
+				}
+				rmdir( $dir );
+			} );
+			$this->archive->build( $items, $file );
+			if ( headers_sent() || ! is_readable( $file ) ) {
+				throw new \RuntimeException();
+			}
+			nocache_headers();
+			header( 'Content-Type: application/zip' );
+			header( 'X-Content-Type-Options: nosniff' );
+			header( 'Content-Disposition: attachment; filename="siteskiff-components.zip"' );
+			readfile( $file );
+			exit;
+		} catch ( \InvalidArgumentException $e ) {
+			wp_die( esc_html__( 'Choose a listed component and retry.', 'siteskiff' ), '', array( 'response' => 400, 'back_link' => true ) );
+		} catch ( \Throwable $e ) {
+			wp_die( esc_html__( 'Export stopped. Check ZIP support and temporary storage, or select fewer small items.', 'siteskiff' ), '', array( 'response' => 500, 'back_link' => true ) );
+		}
+	}
+}

@@ -1,0 +1,20 @@
+.ss-lab{max-width:1000px;margin:32px auto 0;padding-inline:16px;color:#193831;font:15px/1.55 system-ui,sans-serif}
+.ss-lab h1{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:22px;color:#133d35}
+.ss-lab h1 span{color:#137560;font-size:32px}
+.ss-lab h1 small,.ss-lab header b{letter-spacing:2px;font-size:11px;color:#b5f7bc}
+.ss-lab h1 small{background:#dcf2e3;color:#1b5946;padding:5px 10px;border-radius:8px}
+.ss-lab form{border:1px solid #dce3df;border-radius:20px;overflow:hidden;background:white}
+.ss-lab header{background:radial-gradient(ellipse at 100% 115%,#298668,transparent 60%),#113d36;color:#e0eee7;padding:34px}
+.ss-lab h2{color:white;font-size:clamp(24px,4vw,38px);line-height:1.16;letter-spacing:-.04em;margin:10px 0}
+.ss-lab p{font-size:14px;max-width:560px;margin:0}
+.ss-lab section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:26px;padding:32px}
+.ss-lab legend{font-size:18px;font-weight:700;padding:0 0 10px}
+.ss-lab label{display:flex;gap:10px;align-items:center;padding:14px;border:1px solid #dce3df;margin-bottom:8px;border-radius:12px;overflow-wrap:anywhere}
+.ss-lab label:has(:checked){background:#effaf2;border-color:#228261}
+.ss-lab label small{display:block;color:#576e65}
+.ss-lab fieldset{min-width:0}
+.ss-lab footer{padding:24px 32px;background:#f6f8f6;display:flex;align-items:center;gap:24px;justify-content:space-between;flex-wrap:wrap}
+.ss-lab button{background:#146552;color:white;border:0;cursor:pointer;padding:14px 22px;border-radius:10px;font:600 15px system-ui}
+.ss-lab button:hover{background:#12483e}
+.ss-lab button:focus-visible{outline:3px solid #305fed;outline-offset:4px}
+@media(max-width:600px){.ss-lab{padding:0;margin-inline-end:10px}.ss-lab section,.ss-lab footer,.ss-lab header{padding:18px}.ss-lab button{width:100%}}
