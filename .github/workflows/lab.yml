@@ -22,6 +22,8 @@ jobs:
       - run: php tests/peer.php
       - run: php tests/drive.php
       - run: php tests/history.php
+      - run: php tests/commerce.php
+      - run: php tests/content.php
       - run: python3 tools/test_remote.py
       - run: node --check siteskiff/cloud.js
       - run: node --check siteskiff/peer.js

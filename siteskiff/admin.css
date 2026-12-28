@@ -78,3 +78,34 @@
 #ss-history form{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid #dae6e2;padding-block:16px}
 #ss-history label,#ss-history strong{flex:1 1 250px;overflow-wrap:anywhere}
 #ss-history form button{min-height:40px}
+.ss-lab,.ss-lab *{box-sizing:border-box;min-inline-size:0}
+.ss-lab{overflow-wrap:anywhere;padding-bottom:36px}
+.ss-lab details,.ss-lab form{scroll-margin-block-start:64px}
+.ss-lab .ss-top,.ss-lab .ss-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ss-lab .ss-top{justify-content:space-between;margin-block-end:18px}
+.ss-lab .ss-top h1{margin:0;padding:0}
+.ss-lab .ss-top form{border:0;background:transparent;overflow:visible}
+.ss-lab .ss-top button,.ss-lab .ss-nav a{font:600 14px/1.5 system-ui;background:white;color:#14483b;border:1px solid #ccddd6;padding:10px 16px;border-radius:12px;text-decoration:none}
+.ss-lab .ss-nav{margin-block-end:18px}
+.ss-lab .ss-nav a:hover,.ss-lab .ss-top button:hover{background:#e1f4e9}
+.ss-lab :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #2660bc;outline-offset:-3px}
+.ss-lab summary{padding-block:8px}
+.ss-lab[dir=rtl] :is(h1,h2,h3,b,summary,small,legend){letter-spacing:normal;line-height:1.65}
+.ss-lab[dir=rtl] :is(code,pre,input:not([type=checkbox]),textarea){direction:ltr;unicode-bidi:isolate}
+.ss-lab :is(input:not([type=checkbox]),textarea,select,progress,code){max-inline-size:100%}
+.ss-lab input[type=checkbox]{flex-shrink:0}
+.ss-lab #ssc-form{padding:16px}
+.ss-lab label:focus-within{border-color:#2660bc}
+@media(max-width:600px){
+ .ss-lab .ss-nav{gap:6px}
+ .ss-lab .ss-nav a{flex:1 1 auto;text-align:center;padding:10px}
+ .ss-lab .ss-rail,.ss-lab .ss-columns,.ss-lab .ss-portable{padding:14px}
+ .ss-lab .ss-portable summary{font-size:18px}
+ .ss-lab .ss-portable summary small{margin:4px 0;max-width:100%}
+ .ss-lab .ss-actions,.ss-lab .ss-actions>*{width:100%}
+ .ss-lab :is(#ss-schedules,#ss-cloud,#ssp) label:has(input:not([type=checkbox])){display:block}
+ .ss-lab fieldset{margin-inline:0}
+ .ss-lab .ss-top h1{font-size:21px}
+ .ss-lab .ss-columns{grid-template-columns:minmax(0,1fr)}
+ .ss-lab :is(button,a){white-space:normal}
+}

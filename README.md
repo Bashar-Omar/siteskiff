@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.9.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.10.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
@@ -23,6 +23,9 @@ python3 -m zipfile -c siteskiff.zip siteskiff
 Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
 
 ## Restore and automate
+
+- [Content and compatibility lab](docs/lab.md) covers explicit author maps, subsite extraction, synthetic staging content, store comparison and Elementor checks.
+- Change the dashboard between English and Arabic with the language button beside the title. The selection belongs to your administrator account.
 
 - [Recovery points and update protection](docs/history.md) explains incremental storage, drills and dependency checks.
 - [Additional destinations and local MCP](docs/operators.md) covers optional external tools.

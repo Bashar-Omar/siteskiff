@@ -1,23 +1,24 @@
 (() => {
 	'use strict';
+	const translate = label => window.SiteSkiffStrings?.[label] ?? label;
 	const el = id => document.getElementById('ssc-' + id);
 	if (!el('form')) return;
 	const panel = document.getElementById('ss-cloud');
 	const action = name => panel.querySelector('[data-cloud="' + name + '"]');
 	const messages = {
-		settings:'Check private Drive configuration and the original storage key.',
-		quota:'Drive storage is full. Make room, then retry. Your encrypted copy is retained.',
-		reconnect:'Reconnect to the original Google account and retry.',
-		retry:'Temporary network or rate limit. The queue will retry with backoff.',
-		integrity:'Verification failed. Check the original backup before continuing.',
-		stale:'The selected item changed. Refresh to continue.',
-		drive:'Drive rejected the request. Check API configuration and access.',
-		space:'Insufficient or unknown private disk space.',
-		account:'Select the Google account first used for this queue.',
-		queue:'The eight-copy queue is full. Complete or remove pending copies.',
-		inbox:'Review the current Import inbox before receiving another package.',
-		envelope:'Enter the public key only.',
-		busy:'Another worker is active. Refresh to see its progress.',
+		settings:translate('Check private Drive configuration and the original storage key.'),
+		quota:translate('Drive storage is full. Make room, then retry. Your encrypted copy is retained.'),
+		reconnect:translate('Reconnect to the original Google account and retry.'),
+		retry:translate('Temporary network or rate limit. The queue will retry with backoff.'),
+		integrity:translate('Verification failed. Check the original backup before continuing.'),
+		stale:translate('The selected item changed. Refresh to continue.'),
+		drive:translate('Drive rejected the request. Check API configuration and access.'),
+		space:translate('Insufficient or unknown private disk space.'),
+		account:translate('Select the Google account first used for this queue.'),
+		queue:translate('The eight-copy queue is full. Complete or remove pending copies.'),
+		inbox:translate('Review the current Import inbox before receiving another package.'),
+		envelope:translate('Enter the public key only.'),
+		busy:translate('Another worker is active. Refresh to see its progress.'),
 		revoke:'Google did not confirm revocation. Revoke access in Google Account settings.'
 	};
 	let state, running = false, stop = false;
@@ -34,15 +35,15 @@
 		state = cloud;
 		const first = cloud.queue[0];
 		el('connected').hidden = !cloud.connected;
-		action('connect').textContent = cloud.connected ? 'Reconnect Google Drive' : 'Connect Google Drive';
+		action('connect').textContent = cloud.connected ? translate('Reconnect Google Drive') : translate('Connect Google Drive');
 		action('upload').hidden = !el('package').value;
-		action('schedule').textContent = cloud.auto ? 'Disable scheduled delivery' : 'Enable scheduled delivery';
+		action('schedule').textContent = cloud.auto ? translate('Disable scheduled delivery') : translate('Enable scheduled delivery');
 		action('tick').hidden = !first || !cloud.connected;
 		action('drop').hidden = !first;
 		el('progress').hidden = !first;
 		el('progress').value = first ? first.offset / first.size : 0;
 		el('state').textContent = [
-			cloud.connected ? 'Connected' : 'Disconnected',cloud.queue.length + ' pending',
+			cloud.connected ? translate('Connected') : translate('Disconnected'),cloud.queue.length + ' pending',
 			first && first.kind + ' · ' + size(first.offset) + ' of ' + size(first.size),
 			cloud.last_schedule && 'Latest scheduled delivery · ' + cloud.last_schedule,
 			cloud.error && (messages[cloud.error] || cloud.error),
@@ -53,7 +54,7 @@
 			line.textContent = 'Verified · ' + item.name + ' · ' + size(item.size) + ' ';
 			if (item.kind === 'portable' && cloud.connected) {
 				const pick = document.createElement('button');
-				pick.textContent = 'Receive in inbox';
+				pick.textContent = translate('Receive in inbox');
 				pick.onclick = () => run('receive', item.id);
 				line.append(pick);
 			}
@@ -64,15 +65,15 @@
 		const result = await request('status');
 		el('package').value = result.package;
 		el('download').disabled = !result.package;
-		el('ready').textContent = result.package ? 'Ready · ' + result.package.slice(0,10) : 'Finish a portable package, then refresh.';
+		el('ready').textContent = result.package ? translate('Ready · ') + result.package.slice(0,10) : 'Finish a portable package, then refresh.';
 		draw(result.cloud);
 	}
 	async function run(op, id) {
 		if (running) return;
 		if ((op === 'upload' || (op === 'schedule' && !state.auto)) && !el('recipient').reportValidity()) return;
-		if (op === 'forget' && !confirm('Remove credentials locally? Revoke this app separately in your Google account.')) return;
-		if (op === 'disconnect' && !confirm('Revoke Drive access for this application? Other connections to the same app may be affected.')) return;
-		if (op === 'drop' && !confirm('Remove only the first encrypted queue copy? This cannot be undone.')) return;
+		if (op === 'forget' && !confirm(translate('Remove credentials locally? Revoke this app separately in your Google account.'))) return;
+		if (op === 'disconnect' && !confirm(translate('Revoke Drive access for this application? Other connections to the same app may be affected.'))) return;
+		if (op === 'drop' && !confirm(translate('Remove only the first encrypted queue copy? This cannot be undone.'))) return;
 		stop = false;
 		running = true;
 		el('error').textContent = '';
@@ -109,7 +110,7 @@
 				while (state.queue.length && !stop && state.after <= Date.now()/1000) draw(await request('tick'));
 			}
 		} catch (err) {
-			el('error').textContent = messages[err.message] || 'Interrupted. Refresh and resume.';
+			el('error').textContent = messages[err.message] || translate('Interrupted. Refresh and resume.');
 			try { await refresh(); } catch { /* Preserve the original error. */ }
 		} finally {
 			running = false;

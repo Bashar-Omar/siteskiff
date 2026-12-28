@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.9.0-alpha.1
+ * Version: 0.10.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -28,6 +28,14 @@ if ( isset( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ) && 'production' !== wp_get_envi
 	}, -100 );
 }
 
+// Keep network installs CLI-only. Never enable the single-site restore engine on a network.
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	foreach ( array( 'PrivateFile', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $unit ) {
+		require_once __DIR__ . '/src/Lab/' . $unit . '.php';
+	}
+	Lab\Command::register();
+}
+
 if ( is_multisite() || ( ! is_admin() && ! wp_doing_cron() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
 	return;
 }
@@ -40,7 +48,7 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Language', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -64,6 +72,7 @@ register_deactivation_hook( __FILE__, static function () {
 	add_action( Schedule\Runner::HOOK, array( $runner, 'cron' ), 10, 2 );
 	$transfer = new Peer\Controller( $jobs );
 	if ( is_admin() ) {
+		add_action( 'admin_post_siteskiff_language', array( Language::class, 'save' ) );
 		add_action( 'siteskiff_history_view', array( $history, 'view' ) );
 		add_action( 'admin_post_siteskiff_history', array( $history, 'save' ) );
 		add_action( 'admin_post_siteskiff_seal', array( new Crypto\Download( $jobs ), 'send' ) );

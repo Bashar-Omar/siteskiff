@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0-alpha.1 • 2026-12-28
+
+- Added private content bundles, explicit user and destination maps, append-only draft imports, masking, subsite extraction and network-only content transfers. Full network cloning remains open.
+- Added WooCommerce order and stock comparison, a guarded Elementor CSS command and a responsive comparison utility.
+- Added an Arabic dashboard, per-user language controls, RTL styles and keyboard navigation.
+
 ## 0.9.0-alpha.1 • 2026-12-28
 
 - Added private SSF1 frame history with ordered reconstruction, leaf-only pruning and weekly recovery drills.

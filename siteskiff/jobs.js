@@ -1,5 +1,6 @@
 (() => {
 	'use strict';
+	const translate = label => window.SiteSkiffStrings?.[label] ?? label;
 	const root = document.getElementById('ss');
 	if (!root) return;
 	const el = name => document.getElementById('ss-' + name);
@@ -8,19 +9,19 @@
 	const doctor = JSON.parse(el('info').textContent);
 	const bytes = n => (n / 1048576).toFixed(2) + ' MiB';
 	const messages = {
-		package_error: 'Packaging failed. Check disk space, ZIP support and time limits. Discard this copy before retrying.',
-		database_failed: 'Table capture failed. Review table availability, storage and server limits. Discard and retry.',
-		denied: 'Session expired or access denied. Reload and sign in again.',
-		selection: 'Select listed items and check the file filters.',
-		storage: 'Check private storage permissions and file locking.',
-		io: 'Storage or connection interrupted. Check free space, then reload to continue.',
-		source_changed: 'Source changed or became unreadable. Discard and create a fresh snapshot.',
-		empty: 'No eligible files in this selection. Discard and choose another folder.',
-		busy: 'Another request is active. Wait for it to finish and retry.',
-		existing: 'An existing job is available. Reload to see it.',
-		stale: 'This job has changed. Reload to check the current snapshot.',
-		corrupt: 'Verification failed. Discard this snapshot and retry.',
-		truncated: 'Storage is incomplete. Discard this snapshot and retry.'
+		package_error: translate('Packaging failed. Check disk space, ZIP support and time limits. Discard this copy before retrying.'),
+		database_failed: translate('Table capture failed. Review table availability, storage and server limits. Discard and retry.'),
+		denied: translate('Session expired or access denied. Reload and sign in again.'),
+		selection: translate('Select listed items and check the file filters.'),
+		storage: translate('Check private storage permissions and file locking.'),
+		io: translate('Storage or connection interrupted. Check free space, then reload to continue.'),
+		source_changed: translate('Source changed or became unreadable. Discard and create a fresh snapshot.'),
+		empty: translate('No eligible files in this selection. Discard and choose another folder.'),
+		busy: translate('Another request is active. Wait for it to finish and retry.'),
+		existing: translate('An existing job is available. Reload to see it.'),
+		stale: translate('This job has changed. Reload to check the current snapshot.'),
+		corrupt: translate('Verification failed. Discard this snapshot and retry.'),
+		truncated: translate('Storage is incomplete. Discard this snapshot and retry.')
 	};
 	let folder = '', generation = 0;
 	let job = { phase: 'idle' }, running = false, busy = false, pause = false;
@@ -54,8 +55,8 @@
 			invalidate();
 			const request = review;
 			const note = el('plan-note');
-			if (!groups().length) { note.textContent = 'Choose at least one content group.'; return; }
-			note.textContent = 'Resolving local folders and eligible tables…';
+			if (!groups().length) { note.textContent = translate('Choose at least one content group.'); return; }
+			note.textContent = translate('Resolving local folders and eligible tables…');
 			try {
 				const data = await lookup('plan', {groups:JSON.stringify(groups())});
 				if (review !== request) return;
@@ -68,16 +69,16 @@
 					}));
 				}
 				el('preview').hidden = false;
-				note.textContent = plan.blockers.length ? 'Cannot start · ' + plan.blockers.join(', ').replaceAll('_', ' ') :
-					'WordPress ' + plan.wordpress + ' · ' + plan.tables.length + ' tables · roughly ' + bytes(plan.estimate) + ' in database storage. File sizes will be measured next.';
+				note.textContent = plan.blockers.length ? translate('Cannot start · ') + plan.blockers.join(', ').replaceAll('_', ' ') :
+					'WordPress ' + plan.wordpress + ' · ' + plan.tables.length + translate(' tables · roughly ') + bytes(plan.estimate) + translate(' in database storage. File sizes will be measured next.');
 				allowScan();
 			} catch (_) {
-				if (review === request) note.textContent = 'Could not load the plan. Check access and reload.';
+				if (review === request) note.textContent = translate('Could not load the plan. Check access and reload.');
 			}
 		};
 		el('bundle').onclick = () => execute('bundle');
 		el('save').onclick = () => {
-			if (!groups().length) { el('plan-note').textContent = 'Choose at least one content group.'; return; }
+			if (!groups().length) { el('plan-note').textContent = translate('Choose at least one content group.'); return; }
 			const a = document.createElement('a');
 			a.download = 'siteskiff-recipe.json';
 			a.href = URL.createObjectURL(new Blob([JSON.stringify({format:'ssk-recipe/1', groups:groups()})], {type:'application/json'}));
@@ -99,8 +100,8 @@
 				if (Object.keys(value).length !== 2 || value.format !== 'ssk-recipe/1' || !Array.isArray(list) || !list.length ||
 					new Set(list).size !== list.length || list.some(g => !boxes.some(b => b.value === g))) throw new Error();
 				for (const box of boxes) box.checked = list.includes(box.value);
-				el('plan-note').textContent = 'Recipe loaded. Review the current site before starting.';
-			} catch (_) { el('plan-note').textContent = 'Invalid recipe. No changes applied.'; }
+				el('plan-note').textContent = translate('Recipe loaded. Review the current site before starting.');
+			} catch (_) { el('plan-note').textContent = translate('Invalid recipe. No changes applied.'); }
 		};
 	}
 	function selection() {
@@ -121,26 +122,26 @@
 		el('create').hidden = el('select').hidden = !idle;
 		selection();
 		if (idle) return;
-		const phases = { scan: 'Indexing files', capture: 'Writing snapshot', verify: 'Verifying stored parts', review:'Review before capture', database:'Capturing InnoDB tables', package:'Building and verifying the ZIP', ready: job.portable ? 'Verified · portable package' : 'Verified · file snapshot' };
-		const phase = job.error ? 'Stopped' : (job.paused && job.phase !== 'review' ? 'Paused' : phases[job.phase]);
+		const phases = { scan: translate('Indexing files'), capture: translate('Writing snapshot'), verify: translate('Verifying stored parts'), review:translate('Review before capture'), database:translate('Capturing InnoDB tables'), package:translate('Building and verifying the ZIP'), ready: job.portable ? translate('Verified · portable package') : translate('Verified · file snapshot') };
+		const phase = job.error ? translate('Stopped') : (job.paused && job.phase !== 'review' ? translate('Paused') : phases[job.phase]);
 		if (el('phase').textContent !== phase) el('phase').textContent = phase;
 		const progress = el('progress');
 		progress.max = 1;
 		if (['scan','database','package'].includes(job.phase)) progress.removeAttribute('value');
 		else progress.value = ready ? 1 : job.phase === 'verify' ? job.checked / job.written : job.bytes / (job.total || 1);
-		el('count').textContent = job.phase === 'review' ? job.files + ' files · ' + bytes(job.total) + ' before compression' :
-			job.phase === 'scan' ? job.files + ' files found · total pending' :
-			job.done + ' / ' + job.files + ' files · ' + bytes(job.bytes) + ' / ' + bytes(job.total) + ' · ' + job.parts + ' parts';
+		el('count').textContent = job.phase === 'review' ? job.files + translate(' files · ') + bytes(job.total) + translate(' before compression') :
+			job.phase === 'scan' ? job.files + translate(' files found · total pending') :
+			job.done + ' / ' + job.files + translate(' files · ') + bytes(job.bytes) + ' / ' + bytes(job.total) + ' · ' + job.parts + translate(' parts');
 		el('scope').hidden = !job.portable;
 		if (job.portable) {
-			el('scope').textContent = job.tables + ' tables · ' + job.groups.join(', ') + ' · ' +
-				(ready ? bytes(job.package_size) + ' download. Verify with tools/portable.py.' :
-				'Review exclusions before continuing. Database and ZIP each require one uninterrupted request.');
+			el('scope').textContent = job.tables + translate(' tables · ') + job.groups.join(', ') + ' · ' +
+				(ready ? bytes(job.package_size) + translate(' download. Verify with tools/portable.py.') :
+				translate('Review exclusions before continuing. Database and ZIP each require one uninterrupted request.'));
 		}
 		el('review').hidden = !job.review;
 		if (job.review) el('review').href = job.review;
-		el('resume').textContent = job.phase === 'review' ? 'Create portable backup' : 'Continue';
-		el('download').textContent = job.portable ? 'Download .ssk.zip' : 'Download .ssk';
+		el('resume').textContent = job.phase === 'review' ? translate('Create portable backup') : translate('Continue');
+		el('download').textContent = job.portable ? translate('Download .ssk.zip') : translate('Download .ssk');
 		const reasons = Object.entries(job.skipped).map(([key,n]) => key + ' × ' + n);
 		el('skips').hidden = !reasons.length;
 		el('skips').querySelector('pre').textContent = [...reasons, ...job.examples].join('\n');
@@ -203,18 +204,18 @@
 		generation++;
 		folder = '';
 		el('path').textContent = '';
-		el('browser').querySelector('summary').textContent = 'Choose a single subfolder';
+		el('browser').querySelector('summary').textContent = translate('Choose a single subfolder');
 		el('children').replaceChildren();
 		selection();
 	}
 	async function openFolder(id = '', offset = 0) {
 		const request = ++generation;
-		if (selected().length !== 1) { el('path').textContent = 'Select exactly one component first.'; return; }
+		if (selected().length !== 1) { el('path').textContent = translate('Select exactly one component first.'); return; }
 		try {
 			const page = await lookup('folders', {root:selected()[0], folder:id, offset});
 			if (generation !== request) return;
 			folder = id;
-			el('browser').querySelector('summary').textContent = id ? 'Selected folder · ' + page.label : 'Choose a single subfolder';
+			el('browser').querySelector('summary').textContent = id ? 'Selected folder · ' + page.label : translate('Choose a single subfolder');
 			el('path').textContent = 'Snapshot scope · ' + page.label;
 			el('children').replaceChildren();
 			function choice(label, callback) {
@@ -258,7 +259,7 @@
 	el('resume').onclick = () => execute('resume');
 	el('pause').onclick = () => { pause = true; };
 	el('discard').onclick = () => {
-		if (window.confirm('Remove this local snapshot and all its checkpoints? Original files will stay in place.')) execute('discard');
+		if (window.confirm(translate('Remove this local snapshot and all its checkpoints? Original files will stay in place.'))) execute('discard');
 	};
 	el('report').onclick = () => {
 		const report = { doctor, phase: job.phase, files: job.files, parts: job.parts, bytes: job.bytes, error: job.error, skipped: job.skipped };
@@ -273,6 +274,7 @@
 })();
 (() => {
 	'use strict';
+	const translate = label => window.SiteSkiffStrings?.[label] ?? label;
 	const db = document.getElementById('ss-db');
 	if (!db) return;
 	const tables = [...db.querySelectorAll('[data-table]:enabled')];
@@ -280,8 +282,8 @@
 		const names = tables.filter(c => c.checked).map(c => c.value);
 		db.elements.selected_tables.value = JSON.stringify(names);
 		db.querySelector('button[type=submit]').disabled = !names.length || !db.elements.private_backup.checked;
-		document.getElementById('ss-related').textContent = names.length + ' selected. ' +
-			(names.length < tables.length ? 'Partial export. Check linked tables, including metadata and order items.' : 'Check any disabled or custom tables separately.');
+		document.getElementById('ss-related').textContent = names.length + translate(' selected. ') +
+			(names.length < tables.length ? translate('Partial export. Check linked tables, including metadata and order items.') : translate('Check any disabled or custom tables separately.'));
 	}
 	db.addEventListener('change', update);
 	for (const id of ['ss-all', 'ss-none']) {
@@ -292,3 +294,15 @@
 	}
 	update();
 })();
+
+document.querySelectorAll('.ss-nav a').forEach(link => {
+	link.addEventListener('click', event => {
+		const card = document.getElementById(link.hash.slice(1));
+		const target = card && !card.hidden ? card : document.getElementById('ss-files');
+		event.preventDefault();
+		if (target.tagName === 'DETAILS') target.open = true;
+		const focus = target.querySelector('summary') || target;
+		focus.focus({preventScroll:true});
+		target.scrollIntoView({block:'start'});
+	});
+});

@@ -1,5 +1,6 @@
 (() => {
 	'use strict';
+	const translate = label => window.SiteSkiffStrings?.[label] ?? label;
 	const panel = document.getElementById('ssi');
 	if (!panel) return;
 	const el = id => document.getElementById('ssi-' + id);
@@ -8,14 +9,14 @@
 		x => x.toString(16).padStart(2,'0')).join('');
 	let job = {phase:'empty'}, busy = false, stop = false;
 	const messages = {
-		unlock:'Unable to unlock. Check the recovery key, package, PHP sodium and HTTPS.',
-		stale: 'The inbox changed. Refresh and select the original file again.',
-		mismatch: 'This file does not match the received bytes. Select the original file.',
-		busy: 'The inbox is busy. Refresh when the current request finishes.',
-		denied: 'Access expired. Sign in again.',
-		space: 'Free space is insufficient or unknown. Check the private storage volume.',
-		storage: 'A private storage location outside the web root is required.',
-		https: 'The browser needs HTTPS or localhost to verify upload chunks.'
+		unlock:translate('Unable to unlock. Check the recovery key, package, PHP sodium and HTTPS.'),
+		stale: translate('The inbox changed. Refresh and select the original file again.'),
+		mismatch: translate('This file does not match the received bytes. Select the original file.'),
+		busy: translate('The inbox is busy. Refresh when the current request finishes.'),
+		denied: translate('Access expired. Sign in again.'),
+		space: translate('Free space is insufficient or unknown. Check the private storage volume.'),
+		storage: translate('A private storage location outside the web root is required.'),
+		https: translate('The browser needs HTTPS or localhost to verify upload chunks.')
 	};
 	async function request(command, extra = {}) {
 		const body = new FormData();
@@ -30,11 +31,11 @@
 		const phase = job.phase, report = job.report;
 		const receiving = phase === 'receiving';
 		el('local').hidden = busy || !job.local;
-		if (job.local) el('local').textContent = 'Use server package · ' + job.local.slice(0,10);
+		if (job.local) el('local').textContent = translate('Use server package · ') + job.local.slice(0,10);
 		el('picker').hidden = !receiving && phase !== 'empty';
 		el('upload').disabled = busy || !el('file').files.length;
 		el('file').disabled = el('refresh').disabled = busy;
-		el('upload').textContent = receiving ? 'Verify file and resume' : 'Upload';
+		el('upload').textContent = receiving ? translate('Verify file and resume') : translate('Upload');
 		el('inspect').hidden = busy || phase !== 'uploaded';
 		el('clear').hidden = busy || phase === 'empty' || !!job.restore;
 		el('progress').hidden = !receiving;
@@ -44,28 +45,28 @@
 		el('unlock').hidden = phase !== 'encrypted' || busy;
 		el('open').disabled = location.protocol !== 'https:' || busy;
 		const labels = {
-			empty:'Inbox empty. Unfinished uploads expire after 24 hours of inactivity.',
+			empty:translate('Inbox empty. Unfinished uploads expire after 24 hours of inactivity.'),
 			receiving: receiving ? size(job.received) + ' of ' + size(job.size) + ' received' : '',
-			encrypted:'Encrypted package received. A matching recovery key is required.',
-			uploaded:'Upload complete. Select Inspect to check every part and preview changes.',
-			invalid:'Package rejected. Remove it and retry with a valid portable export.',
-			inspected:'Verified package · best-effort capture'
+			encrypted:translate('Encrypted package received. A matching recovery key is required.'),
+			uploaded:translate('Upload complete. Select Inspect to check every part and preview changes.'),
+			invalid:translate('Package rejected. Remove it and retry with a valid portable export.'),
+			inspected:translate('Verified package · best-effort capture')
 		};
 		el('status').textContent = (labels[phase] || phase) + (job.id ? ' · ' + job.id.slice(0,10) : '');
 		if (!report) return;
 		const fields = [
-			['Source',job.source.home], ['Destination',job.destination.home],
-			['WordPress install',job.source.siteurl + ' → ' + job.destination.siteurl],
-			['Local content',report.files + ' files · ' + size(report.bytes)],
-			['Database',report.tables + ' tables · ' + report.rows + ' rows'],
-			['URL matches',report.old_urls + ' source · ' + report.new_urls + ' destination'],
+			[translate('Source'),job.source.home], [translate('Destination'),job.destination.home],
+			[translate('WordPress install'),job.source.siteurl + ' → ' + job.destination.siteurl],
+			[translate('Local content'),report.files + translate(' files · ') + size(report.bytes)],
+			[translate('Database'),report.tables + translate(' tables · ') + report.rows + ' rows'],
+			[translate('URL matches'),report.old_urls + ' source · ' + report.new_urls + ' destination'],
 			['Prefix keys',report.prefix_keys],['Values needing review',report.unsupported],
-			['Storage estimate',size(report.estimated_bytes) + ' · ' + report.storage.replaceAll('_',' ')],
-			['Database reserve',size(report.db_reserve_estimate)],['Core version',report.core_match ? 'Matches' : 'Different']
+			[translate('Storage estimate'),size(report.estimated_bytes) + ' · ' + report.storage.replaceAll('_',' ')],
+			['Database reserve',size(report.db_reserve_estimate)],[translate('Core version'),report.core_match ? translate('Matches') : translate('Different')]
 		];
 		if (job.restore) {
 			const run = job.restore;
-			fields.push(['Restore phase',run.phase],['Scope',run.scope],['Staged content',run.tables + ' tables · ' + run.images + ' images']);
+			fields.push(['Restore phase',run.phase],['Scope',run.scope],['Staged content',run.tables + translate(' tables · ') + run.images + ' images']);
 		}
 		el('preview').replaceChildren(...fields.map(([key,value]) => {
 			const card = document.createElement('div');
@@ -87,7 +88,7 @@
 		try {
 			await action();
 		} catch (e) {
-			el('error').textContent = messages[e.message] || 'Interrupted. Refresh to recover the last confirmed position.';
+			el('error').textContent = messages[e.message] || translate('Interrupted. Refresh to recover the last confirmed position.');
 		} finally {
 			busy = false;
 			render();
@@ -103,7 +104,7 @@
 		const digest = async piece => hash(await piece.arrayBuffer());
 		const chain = async (prior, next) => hash(new TextEncoder().encode(prior + next));
 		let proof = '';
-		if (job.received) el('status').textContent = 'Verifying the local file against acknowledged chunks…';
+		if (job.received) el('status').textContent = translate('Verifying the local file against acknowledged chunks…');
 		for (let at = 0; at < job.received; at += job.chunk) {
 			if (stop) return;
 			proof = await chain(proof, await digest(file.slice(at, at + job.chunk)));
@@ -130,11 +131,11 @@
 	el('upload').onclick = () => run(upload);
 	el('pause').onclick = () => { stop = true; };
 	el('inspect').onclick = () => run(async () => {
-		el('status').textContent = 'Verifying parts, file boundaries and table records…';
+		el('status').textContent = translate('Verifying parts, file boundaries and table records…');
 		await request('inspect');
 	});
 	el('clear').onclick = () => {
-		if (window.confirm('Remove this private copy and its inspection report?')) run(async () => {
+		if (window.confirm(translate('Remove this private copy and its inspection report?'))) run(async () => {
 			await request('discard');
 			await request('status');
 			el('file').value = '';
