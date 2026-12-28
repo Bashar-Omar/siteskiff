@@ -1,6 +1,7 @@
 <?php
 namespace SiteSkiff\Import;
 use SiteSkiff\JobController;
+use SiteSkiff\Vault;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,17 +42,17 @@ final class Controller {
 					Streams::check( $portable );
 					$vault->locked( static function ( $dir, $prior ) use ( $source, $size ) {
 						if ( $prior ) {
-							throw new RuntimeException( 'stale' );
+							throw new \RuntimeException( 'stale' );
 						}
 						Streams::check( function_exists( 'disk_free_space' ) && disk_free_space( $dir ) > 2.2 * $size + 16777216 );
-						$out = SiteSkiffVault::open( $dir . '/incoming.bin', 'wb' );
+						$out = Vault::open( $dir . '/incoming.bin', 'wb' );
 						try {
 							Streams::check( stream_copy_to_stream( $source, $out ) === $size );
-							SiteSkiffVault::sync( $out );
+							Vault::sync( $out );
 						} finally {
 							fclose( $out );
 						}
-						SiteSkiffVault::checkpoint( $dir, array(
+						Vault::checkpoint( $dir, array(
 							'version' => 1, 'phase' => 'uploaded', 'revision' => 0, 'id' => bin2hex( random_bytes( 16 ) ),
 							'size' => $size, 'received' => $size,
 						) );

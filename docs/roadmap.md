@@ -6,7 +6,7 @@
 |R1 Resumable file snapshots|Single-host alpha|Subfolder picker, local media audit, cleanup, two-worker and CLI checks implemented. Wider hosting and screen-reader testing remain|
 |R2 Portable site capture|Single-site alpha|Combined local package, inventory, offline verification, comparison, recipes and CLI planning available. Large-host testing remains|
 |R3 Restore|Selective CLI lab|Quarantine, preview, tested target recovery point, domain rewrite and failure drills|
-|R4 Direct transfer|Planned|Expiring read-only pairing, resumable pull and independent destination approval|
+|R4 Direct transfer|[Peer lab](transfer.md)|Expiring read-only pairing, resumable pull and independent destination approval|
 |R5 Scheduling and Drive|Local schedules in alpha|Encrypted remote storage, revocation, quota handling and retention|
 |R6 Advanced workflows|Offline viewer and batch planning available|Incrementals, store and multisite compatibility, opt-in agent tools|
 

@@ -2,13 +2,15 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.6.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.7.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
-> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. No encryption, cloud destination or direct transfer yet. Keep an independent tested backup. Files may contain secrets.
+> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encryption and cloud storage are pending. Keep an independent tested backup. Files may contain secrets.
 
 [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
+
+[Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only.
 
 ## Install
 

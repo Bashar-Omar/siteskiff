@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.6.0-alpha.1
+ * Version: 0.7.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -37,7 +37,7 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -48,7 +48,11 @@ register_deactivation_hook( __FILE__, static function () {
 	$database = new Database\Controller( $jobs );
 	$runner = new Schedule\Runner( $jobs, $database );
 	add_action( Schedule\Runner::HOOK, array( $runner, 'cron' ), 10, 2 );
+	$transfer = new Peer\Controller( $jobs );
 	if ( is_admin() ) {
+		add_action( 'wp_ajax_siteskiff_pair', array( $transfer, 'ajax' ) );
+		add_action( 'wp_ajax_siteskiff_peer', array( $transfer, 'peer' ) );
+		add_action( 'wp_ajax_nopriv_siteskiff_peer', array( $transfer, 'peer' ) );
 		$settings = new Schedule\Admin( $runner );
 		add_action( 'admin_post_siteskiff_schedule', array( $settings, 'save' ) );
 		add_action( 'siteskiff_schedule_view', array( $settings, 'view' ) );
@@ -60,6 +64,13 @@ register_deactivation_hook( __FILE__, static function () {
 		add_action( 'admin_post_siteskiff_stream', array( $jobs, 'stream' ) );
 	}
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		\WP_CLI::add_command( 'siteskiff transfer-status', static function () use ( $transfer ) {
+			try {
+				\WP_CLI::line( wp_json_encode( $transfer->status() ) );
+			} catch ( \Throwable ) {
+				\WP_CLI::error( 'Transfer status unavailable.' );
+			}
+		} );
 		\WP_CLI::add_command( 'siteskiff restore', new Restore\Command( $jobs, $database ) );
 		\WP_CLI::add_command( 'siteskiff plan', static function ( $args, $assoc ) use ( $catalog, $database, $jobs ) {
 			try {

@@ -38,7 +38,11 @@ final class JobController {
 				return is_file( $pending ) || ( $state && 'ready' !== $state['phase'] );
 			} );
 			$inbox = new Import\Inbox( $this->vault( $owner, 'inbox' ), new Import\Inspector() );
-			if ( $inbox->expire() || $retry ) {
+			$pending = false;
+			foreach ( array( $this->vault( 0, 'peer-source' ), $this->vault( $owner, 'peer-target' ) ) as $session ) {
+				$pending = $session->locked( array( Peer\Session::class, 'current' ) ) || $pending;
+			}
+			if ( $inbox->expire() || $retry || $pending ) {
 				$this->schedule( $owner, HOUR_IN_SECONDS );
 			}
 		} catch ( \Throwable ) {

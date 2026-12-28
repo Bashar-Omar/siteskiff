@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 /** One administrator-owned inbox, independent of the outbound snapshot slot. */
 final class Inbox {
 	public const CHUNK = 1048576;
-	private const FILES = array( 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
+	private const FILES = array( 'receipts.jsonl', 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
 
 	public function __construct( private Vault $vault, private Inspector $inspector ) {}
 
@@ -15,7 +15,7 @@ final class Inbox {
 		if ( ! $s ) {
 			return array( 'phase' => 'empty' );
 		}
-		$summary = array_intersect_key( $s, array_flip( array( 'phase', 'id', 'size', 'received', 'chain', 'report', 'revision', 'chunk' ) ) );
+		$summary = array_intersect_key( $s, array_flip( array( 'phase', 'id', 'size', 'received', 'chain', 'report', 'revision', 'chunk', 'transfer' ) ) );
 		if ( isset( $s['manifest'] ) ) {
 			$summary['source'] = array_intersect_key( $s['manifest']['scope'], array_flip( array( 'home', 'siteurl', 'wordpress' ) ) );
 			$summary['destination'] = array_intersect_key( $s['target'], array_flip( array( 'home', 'siteurl' ) ) );
@@ -45,8 +45,8 @@ final class Inbox {
 		} );
 	}
 
-	public function run( string $command, array $input, array $target, string $chunk = '' ): array {
-		return $this->vault->locked( function ( $dir, $s ) use ( $command, $input, $target, $chunk ) {
+	public function run( string $command, array $input, array $target, string $chunk = '', ?array $transfer = null ): array {
+		return $this->vault->locked( function ( $dir, $s ) use ( $command, $input, $target, $chunk, $transfer ) {
 			if ( 'status' === $command ) {
 				return self::summary( $s );
 			}
@@ -66,6 +66,11 @@ final class Inbox {
 					'received' => 0, 'revision' => 0, 'chain' => '', 'chunk' => min( self::CHUNK, (int) ( $input['limit'] ?? self::CHUNK ) ),
 				);
 				Streams::check( $s['chunk'] >= 16384 );
+				if ( $transfer ) {
+					$s['transfer'] = $transfer['id'];
+					$s['expected'] = $transfer['digest'];
+					$s['ledger'] = 0;
+				}
 			} else {
 				if ( ! $s || ( $input['id'] ?? '' ) !== $s['id'] || (int) ( $input['revision'] ?? -1 ) !== $s['revision'] ) {
 					throw new \RuntimeException( 'stale' );
@@ -87,10 +92,20 @@ final class Inbox {
 					} finally {
 						fclose( $fp );
 					}
+					if ( isset( $s['transfer'] ) ) {
+						$fp = Vault::append_at( $dir . '/receipts.jsonl', $s['ledger'] );
+						try {
+							Vault::write( $fp, json_encode( array( 'at' => time(), 'offset' => $s['received'], 'bytes' => strlen( $chunk ), 'sha256' => $hash ), JSON_THROW_ON_ERROR ) . "\n" );
+							Vault::sync( $fp );
+							$s['ledger'] = ftell( $fp );
+						} finally {
+							fclose( $fp );
+						}
+					}
 					$s['received'] += strlen( $chunk );
 					$s['chain'] = hash( 'sha256', $s['chain'] . $hash );
 					if ( $s['received'] === $s['size'] ) {
-						$s['phase'] = 'uploaded';
+						$s['phase'] = isset( $s['expected'] ) && ! hash_equals( $s['expected'], hash_file( 'sha256', $dir . '/incoming.bin' ) ) ? 'invalid' : 'uploaded';
 					}
 				} elseif ( 'inspect' === $command && 'uploaded' === $s['phase'] ) {
 					try {

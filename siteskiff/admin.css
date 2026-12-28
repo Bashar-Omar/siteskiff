@@ -64,3 +64,9 @@
 #ss-schedules label{flex-wrap:wrap;padding:10px;font-size:13px}
 #ss-schedules small{display:inline-block;margin-bottom:10px}
 #ss-schedules p[role=alert]{color:#95350e;font-weight:600}
+#ssp section {min-width:0;padding:16px;background:#f4f7f8;border-radius:12px;overflow-wrap:anywhere}
+#ssp label {display:block;margin-block:10px}
+#ssp input,#ssp textarea {display:block;width:100%;margin-block-start:6px}
+#ssp button {margin:5px 0}
+#ssp-error {color:#9a3412}
+#ssp [hidden] {display:none!important}

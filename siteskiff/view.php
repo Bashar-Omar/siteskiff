@@ -2,7 +2,8 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap ss-lab" id="ss" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_job' ) ); ?>" data-ready="<?php echo esc_attr( $doctor['storage'] || ! empty( $doctor['busy'] ) ? '1' : '0' ); ?>">
-<h1><span>◩</span> SiteSkiff <small>ALPHA 06</small></h1>
+<h1><span>◩</span> SiteSkiff <small>ALPHA 07</small></h1>
+<?php require __DIR__ . '/peer-view.php'; ?>
 <?php require __DIR__ . '/import-view.php'; ?>
 <?php require __DIR__ . '/portable-view.php'; ?>
 <form id="ss-files" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

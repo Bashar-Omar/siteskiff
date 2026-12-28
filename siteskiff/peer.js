@@ -1,0 +1,98 @@
+(() => {
+	'use strict';
+	const el = id => document.getElementById('ssp-' + id);
+	const panel = document.getElementById('ssp');
+	if (!el('connect')) return;
+	const button = op => panel.querySelector('[data-op="' + op + '"]');
+	const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+	let store = {}, stop = false, running = false;
+	const errors = {
+		occupied:'This inbox already holds another package. Review it before pairing.',
+		busy:'Another transfer or worker is active. Refresh and retry.',
+		address:'Check the exact HTTPS WordPress addresses. The source must resolve to a public IPv4 address.',
+		package:'Finish a portable package and refresh first.',
+		pending:'Approve the matching fingerprint on the old site first.',
+		transport:'Check PHP cURL, DNS and outbound connection policy or use a file.',
+		space:'Check free space on the destination.',
+		blocked:'Connection refused. Check the firewall, invitation and grant on the source.',
+		denied:'Access changed or expired. Refresh before trying again.'
+	};
+	const describe = (job, side) => {
+		if (job.phase === 'empty') return side === 'to' ? (store.package ? 'Ready · ' + store.package.slice(0,10) : 'Create a portable package first.') : 'Waiting for an invitation.';
+		if (job.phase === 'occupied') return 'Another administrator has an active invitation.';
+		const sections = [job.phase.replaceAll('_',' '), job[side], (job.size / 1048576).toFixed(2) + ' MiB', job.fingerprint];
+		if (!job.closed) sections.push('Expires ' + new Date(job.expires * 1000).toLocaleTimeString());
+		if (job.phase === 'closed_locally') sections.push('Revoke on the source now and check the inbox.');
+		if (side === 'from' && job.phase === 'delivered') sections.push('Open Import to review inspection.');
+		if (job.phase === 'pulling') sections.push(job.parts + ' parts received · ' + job.width + ' at a time');
+		return sections.filter(Boolean).join(' · ');
+	};
+	function render() {
+		const {source, target} = store;
+		el('source').textContent = describe(source, 'to');
+		el('target').textContent = describe(target, 'from');
+		el('offer').hidden = !store.package || (!source.closed && source.phase !== 'empty');
+		el('connect').hidden = !target.closed && target.phase !== 'empty';
+		button('approve').hidden = source.phase !== 'pending';
+		button('revoke').hidden = !['issued','pending','approved'].includes(source.phase);
+		button('pull').hidden = button('cancel').hidden = !['pending','pulling'].includes(target.phase);
+		button('pull').textContent = target.phase === 'pulling' ? 'Resume pull' : 'Confirm and pull';
+		el('progress').hidden = target.phase !== 'pulling';
+		el('progress').value = target.received / target.size || 0;
+		if (source.phase !== 'issued' || el('output').dataset.id !== source.id) el('output').value = '';
+		el('share').hidden = !el('output').value;
+	}
+	async function request(command, extra) {
+		const body = new URLSearchParams({action:'siteskiff_pair', nonce:panel.dataset.nonce, command, ...extra});
+		const response = await fetch(window.ajaxurl, {method:'POST', credentials:'same-origin', body});
+		const r = await response.json();
+		if (!r.success) throw new Error(r.data);
+		return r.data;
+	}
+	async function run(op) {
+		if (running) return;
+		running = true;
+		stop = false;
+		el('error').textContent = '';
+		el('pause').hidden = op !== 'pull';
+		panel.querySelectorAll('[data-op]').forEach(b => b.disabled = true);
+		try {
+			if (op === 'status') store = await request(op);
+			else if (op === 'issue') {
+				store.source = await request(op, {to:el('to').value.trim(),package:store.package});
+				el('output').dataset.id = store.source.id;
+				el('output').value = store.source.code;
+				delete store.source.code;
+			} else if (op === 'claim') {
+				store.target = await request(op, {from:el('from').value.trim(), code:el('code').value.trim()});
+				el('code').value = '';
+			} else {
+				const key = ['approve','revoke'].includes(op) ? 'source' : 'target';
+				const {id, fingerprint} = store[key];
+				let retries = 0;
+				do {
+					try {
+						store[key] = await request(op, {id, fingerprint});
+						render();
+						retries = 0;
+					} catch (err) {
+						if (op !== 'pull' || !['retry','busy'].includes(err.message) || ++retries > 3) throw err;
+						await wait(500 * 2 ** retries + Math.random() * 500);
+					}
+				} while (!stop && op === 'pull' && !store.target.closed);
+				if (store.target.closed) document.getElementById('ssi-refresh')?.click();
+			}
+			render();
+		} catch (err) {
+			el('error').textContent = errors[err.message] || 'Transfer interrupted. Refresh and continue from the last saved part.';
+		} finally {
+			running = false;
+			el('pause').hidden = true;
+			panel.querySelectorAll('[data-op]').forEach(b => b.disabled = false);
+		}
+	}
+	el('pause').onclick = () => { stop = true; };
+	el('output').onclick = () => el('output').select();
+	panel.querySelectorAll('[data-op]').forEach(b => b.onclick = () => run(b.dataset.op));
+	panel.ontoggle = () => { if (panel.open) run('status'); else stop = true; };
+})();

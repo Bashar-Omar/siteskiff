@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0-alpha.1 • 2026-12-28
+
+- Added expiring, package-bound invitations, matching fingerprints, source revocation and server-side parallel pulls into an empty inbox.
+- Added part receipts, whole-file validation, manual continuation and read-only WP-CLI status.
+- Corrected Vault and exception resolution when importing a ready server package. Existing portable files stay compatible.
+
 ## 0.6.0-alpha.1 • 2026-12-28
 
 - Added isolated CLI content and image restore, private staging, destination fingerprints, a durable journal, health checks and emergency reversal.
