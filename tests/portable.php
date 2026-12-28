@@ -67,7 +67,7 @@ foreach ( array( 1, 2 ) as $revision ) {
 	clearstatcache();
 	$manifest = array(
 		'format' => 'siteskiff/1-alpha', 'consistency' => 'best-effort', 'snapshot' => bin2hex( random_bytes( 16 ) ),
-		'scope' => array( 'wordpress' => 'fixture', 'include' => array( 'uploads' ), 'tables' => array( 'wp_posts' ) ), 'core' => $core,
+		'scope' => array( 'wordpress' => 'fixture', 'home' => 'https://old.example', 'siteurl' => 'https://old.example/cms', 'include' => array( 'uploads' ), 'tables' => array( 'wp_posts' ) ), 'core' => $core,
 	);
 	foreach ( Bundle::STREAMS as $stream => $file ) {
 		$manifest['streams'][ $stream ] = array( 'bytes' => filesize( "$root/$file" ), 'sha256' => hash_file( 'sha256', "$root/$file" ) );

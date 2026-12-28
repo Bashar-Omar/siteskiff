@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-alpha.1 • 2026-12-28
+
+- Added a resumable private inbox, server package selection and read-only stream inspection.
+- Added storage estimates, URL and prefix previews, a bounded serialized data parser and a standalone offline inventory.
+
 ## 0.4.0-alpha.1 • 2026-12-28
 
 - Added a combined portable download with a pre-capture inventory, optional local core comparison and scope review.

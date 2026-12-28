@@ -53,3 +53,9 @@
 .ss-columns ul{font-size:13px;max-height:190px;overflow:auto;overflow-wrap:anywhere}
 .ss-lab #ss-plan-note{font-weight:600}
 .ss-lab #ss-scope{margin:12px 0;overflow-wrap:anywhere}
+.ss-lab .ss-inbox{padding-block:20px;border-inline-start:4px solid #15795e}
+.ss-inbox .ss-columns strong,.ss-inbox .ss-columns small{display:block;overflow-wrap:anywhere}
+.ss-inbox .ss-columns small{color:#52675d;margin-bottom:4px}
+.ss-inbox input[type=file]{max-width:100%}
+.ss-inbox label{flex-wrap:wrap}
+.ss-inbox #ssi-error{color:#a03722}

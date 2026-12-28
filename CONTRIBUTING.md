@@ -34,3 +34,5 @@ Use PHP ZipArchive and a clean working directory. The portable fixture uses synt
 php -d memory_limit=32M tests/portable.php
 python3 tools/test_portable.py
 ```
+
+After the portable fixtures, run php tests/import.php and node --check siteskiff/import.js. Exercise a paused transfer and a malformed package on a disposable site before changing the inbox protocol.

@@ -9,9 +9,9 @@ final class JobController {
 		return ! is_multisite() && current_user_can( 'manage_options' ) && current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' );
 	}
 
-	public function vault( ?int $owner = null ): Vault {
+	public function vault( ?int $owner = null, string $slot = '' ): Vault {
 		$base = defined( 'SITESKIFF_STORAGE_DIR' ) ? SITESKIFF_STORAGE_DIR : sys_get_temp_dir();
-		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . ( $owner ?? get_current_user_id() ), wp_salt( 'auth' ) );
+		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . ( $owner ?? get_current_user_id() ) . $slot, wp_salt( 'auth' ) );
 		$uploads = wp_get_upload_dir();
 		return new Vault( $base, $key, array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, $uploads['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) );
 	}
@@ -37,7 +37,8 @@ final class JobController {
 				}
 				return is_file( $pending ) || ( $state && 'ready' !== $state['phase'] );
 			} );
-			if ( $retry ) {
+			$inbox = new Import\Inbox( $this->vault( $owner, 'inbox' ), new Import\Inspector() );
+			if ( $inbox->expire() || $retry ) {
 				$this->schedule( $owner, HOUR_IN_SECONDS );
 			}
 		} catch ( \Throwable ) {

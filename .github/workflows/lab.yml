@@ -18,6 +18,9 @@ jobs:
       - run: python3 tools/test_snapshot.py
       - run: php -d memory_limit=32M tests/portable.php
       - run: python3 tools/test_portable.py
+      - run: php tests/import.php
+      - run: node --check siteskiff/import.js
+      - run: python3 tools/viewer.py fixture-1.ssk.zip inventory.html
   database:
     runs-on: ubuntu-latest
     services:

@@ -1,0 +1,137 @@
+(() => {
+	'use strict';
+	const panel = document.getElementById('ssi');
+	if (!panel) return;
+	const el = id => document.getElementById('ssi-' + id);
+	const size = n => (n / 1048576).toFixed(2) + ' MiB';
+	const hash = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+		x => x.toString(16).padStart(2,'0')).join('');
+	let job = {phase:'empty'}, busy = false, stop = false;
+	const messages = {
+		stale: 'The inbox changed. Refresh and select the original file again.',
+		mismatch: 'This file does not match the received bytes. Select the original file.',
+		busy: 'The inbox is busy. Refresh when the current request finishes.',
+		denied: 'Access expired. Sign in again.',
+		space: 'Free space is insufficient or unknown. Check the private storage volume.',
+		storage: 'A private storage location outside the web root is required.',
+		https: 'The browser needs HTTPS or localhost to verify upload chunks.'
+	};
+	async function request(command, extra = {}) {
+		const body = new FormData();
+		const fields = {action:'siteskiff_import', command, token:panel.dataset.token, id:job.id || '', revision:job.revision || 0, ...extra};
+		for (const [key, value] of Object.entries(fields)) body.append(key, value);
+		const response = await fetch(window.ajaxurl, {method:'POST', credentials:'same-origin', body});
+		const result = await response.json();
+		if (!result.success) throw new Error(result.data);
+		job = result.data;
+	}
+	function render() {
+		const phase = job.phase, report = job.report;
+		const receiving = phase === 'receiving';
+		el('local').hidden = busy || !job.local;
+		if (job.local) el('local').textContent = 'Use server package · ' + job.local.slice(0,10);
+		el('picker').hidden = !receiving && phase !== 'empty';
+		el('upload').disabled = busy || !el('file').files.length;
+		el('file').disabled = el('refresh').disabled = busy;
+		el('upload').textContent = receiving ? 'Verify file and resume' : 'Upload';
+		el('inspect').hidden = busy || phase !== 'uploaded';
+		el('clear').hidden = busy || phase === 'empty';
+		el('progress').hidden = !receiving;
+		el('progress').value = receiving ? job.received / job.size : 0;
+		el('pause').hidden = !receiving || !busy;
+		el('card').hidden = !report;
+		const labels = {
+			empty:'Inbox empty. Unfinished uploads expire after 24 hours of inactivity.',
+			receiving: receiving ? size(job.received) + ' of ' + size(job.size) + ' received' : '',
+			uploaded:'Upload complete. Select Inspect to check every part and preview changes.',
+			invalid:'Package rejected. Remove it and retry with a valid portable export.',
+			inspected:'Verified package · best-effort capture'
+		};
+		el('status').textContent = (labels[phase] || phase) + (job.id ? ' · ' + job.id.slice(0,10) : '');
+		if (!report) return;
+		const fields = [
+			['Source',job.source.home], ['Destination',job.destination.home],
+			['WordPress install',job.source.siteurl + ' → ' + job.destination.siteurl],
+			['Local content',report.files + ' files · ' + size(report.bytes)],
+			['Database',report.tables + ' tables · ' + report.rows + ' rows'],
+			['URL matches',report.old_urls + ' source · ' + report.new_urls + ' destination'],
+			['Prefix keys',report.prefix_keys],['Values needing review',report.unsupported],
+			['Storage estimate',size(report.estimated_bytes) + ' · ' + report.storage.replaceAll('_',' ')],
+			['Database reserve',size(report.db_reserve_estimate)],['Core version',report.core_match ? 'Matches' : 'Different']
+		];
+		el('preview').replaceChildren(...fields.map(([key,value]) => {
+			const card = document.createElement('div');
+			const label = document.createElement('small');
+			label.textContent = key;
+			const text = document.createElement('strong');
+			text.textContent = value;
+			card.append(label,text);
+			return card;
+		}));
+		el('inspect').hidden = true;
+	}
+	async function run(action) {
+		if (busy) return;
+		busy = true;
+		stop = false;
+		el('error').textContent = '';
+		render();
+		try {
+			await action();
+		} catch (e) {
+			el('error').textContent = messages[e.message] || 'Interrupted. Refresh to recover the last confirmed position.';
+		} finally {
+			busy = false;
+			render();
+		}
+	}
+	async function upload() {
+		const file = el('file').files[0];
+		if (!window.crypto?.subtle) throw new Error('https');
+		await request('status');
+		if (job.phase === 'empty') await request('begin', {size:file.size});
+		if (job.phase !== 'receiving' || file.size !== job.size) throw new Error('mismatch');
+		render();
+		const digest = async piece => hash(await piece.arrayBuffer());
+		const chain = async (prior, next) => hash(new TextEncoder().encode(prior + next));
+		let proof = '';
+		if (job.received) el('status').textContent = 'Verifying the local file against acknowledged chunks…';
+		for (let at = 0; at < job.received; at += job.chunk) {
+			if (stop) return;
+			proof = await chain(proof, await digest(file.slice(at, at + job.chunk)));
+		}
+		if (proof !== job.chain) throw new Error('mismatch');
+		while (!stop && job.phase === 'receiving') {
+			const offset = job.received;
+			const piece = file.slice(offset, offset + job.chunk);
+			const sum = await digest(piece);
+			proof = await chain(proof, sum);
+			await request('chunk', {piece, offset, digest:sum});
+			if (job.chain !== proof || job.received !== offset + piece.size) throw new Error('stale');
+			render();
+		}
+	}
+	el('local').onclick = () => run(() => request('local', {source:job.local}));
+	el('file').onchange = render;
+	el('upload').onclick = () => run(upload);
+	el('pause').onclick = () => { stop = true; };
+	el('inspect').onclick = () => run(async () => {
+		el('status').textContent = 'Verifying parts, file boundaries and table records…';
+		await request('inspect');
+	});
+	el('clear').onclick = () => {
+		if (window.confirm('Remove this private copy and its inspection report?')) run(async () => {
+			await request('discard');
+			el('file').value = '';
+		});
+	};
+	el('report').onclick = () => {
+		const link = document.createElement('a');
+		link.download = 'siteskiff-inspection.json';
+		link.href = URL.createObjectURL(new Blob([JSON.stringify(job.report,null,2)], {type:'application/json'}));
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href),5000);
+	};
+	el('refresh').onclick = () => run(() => request('status'));
+	panel.ontoggle = () => { if (panel.open) el('refresh').click(); };
+})();

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.4.0-alpha.1
+ * Version: 0.5.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -19,7 +19,7 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -29,6 +29,7 @@ register_deactivation_hook( __FILE__, static function () {
 	} );
 	$database = new Database\Controller( $jobs );
 	if ( is_admin() ) {
+		add_action( 'wp_ajax_siteskiff_import', array( new Import\Controller( $jobs ), 'ajax' ) );
 		add_action( 'admin_post_siteskiff_database', array( $database, 'download' ) );
 		( new Admin( $catalog, new Archive(), $jobs, $database ) )->register();
 		add_action( 'wp_ajax_siteskiff_job', array( $jobs, 'ajax' ) );

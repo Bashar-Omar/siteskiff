@@ -1,0 +1,108 @@
+<?php
+namespace SiteSkiff\Import;
+use SiteSkiff\Vault;
+
+defined( 'ABSPATH' ) || exit;
+
+/** One administrator-owned inbox, independent of the outbound snapshot slot. */
+final class Inbox {
+	public const CHUNK = 1048576;
+	private const FILES = array( 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
+
+	public function __construct( private Vault $vault, private Inspector $inspector ) {}
+
+	public static function summary( ?array $s ): array {
+		if ( ! $s ) {
+			return array( 'phase' => 'empty' );
+		}
+		$summary = array_intersect_key( $s, array_flip( array( 'phase', 'id', 'size', 'received', 'chain', 'report', 'revision', 'chunk' ) ) );
+		if ( isset( $s['manifest'] ) ) {
+			$summary['source'] = array_intersect_key( $s['manifest']['scope'], array_flip( array( 'home', 'siteurl', 'wordpress' ) ) );
+			$summary['destination'] = array_intersect_key( $s['target'], array_flip( array( 'home', 'siteurl' ) ) );
+		}
+		return $summary;
+	}
+
+	private static function remove( string $dir ): void {
+		foreach ( self::FILES as $file ) {
+			if ( is_file( $dir . '/' . $file ) && ! unlink( $dir . '/' . $file ) ) {
+				throw new \RuntimeException( 'io' );
+			}
+		}
+	}
+
+	public function expire(): bool {
+		return $this->vault->locked( static function ( $dir, $s ) {
+			if ( $s && $s['updated'] < time() - 86400 && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true ) ) {
+				self::remove( $dir );
+				return false;
+			}
+			return $s && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true );
+		} );
+	}
+
+	public function run( string $command, array $input, array $target, string $chunk = '' ): array {
+		return $this->vault->locked( function ( $dir, $s ) use ( $command, $input, $target, $chunk ) {
+			if ( 'status' === $command ) {
+				return self::summary( $s );
+			}
+			if ( 'begin' === $command ) {
+				if ( $s ) {
+					throw new \RuntimeException( 'stale' );
+				}
+				$size = filter_var( $input['size'] ?? 0, FILTER_VALIDATE_INT );
+				Streams::check( $size && $size > 21 && $size <= 68719476736 );
+				$free = function_exists( 'disk_free_space' ) ? @disk_free_space( $dir ) : false;
+				if ( false === $free || $free < $size * 2.2 + 16777216 ) {
+					throw new \RuntimeException( 'space' );
+				}
+				self::remove( $dir );
+				$s = array(
+					'version' => 1, 'phase' => 'receiving', 'id' => bin2hex( random_bytes( 16 ) ), 'size' => $size,
+					'received' => 0, 'revision' => 0, 'chain' => '', 'chunk' => min( self::CHUNK, (int) ( $input['limit'] ?? self::CHUNK ) ),
+				);
+				Streams::check( $s['chunk'] >= 16384 );
+			} else {
+				if ( ! $s || ( $input['id'] ?? '' ) !== $s['id'] || (int) ( $input['revision'] ?? -1 ) !== $s['revision'] ) {
+					throw new \RuntimeException( 'stale' );
+				}
+				if ( 'discard' === $command && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true ) ) {
+					self::remove( $dir );
+					return self::summary( null );
+				}
+				if ( 'chunk' === $command && 'receiving' === $s['phase'] ) {
+					$hash = hash( 'sha256', $chunk );
+					if ( $hash !== ( $input['digest'] ?? '' ) || (int) ( $input['offset'] ?? -1 ) !== $s['received'] ||
+						strlen( $chunk ) !== min( $s['chunk'], $s['size'] - $s['received'] ) ) {
+						throw new \RuntimeException( 'stale' );
+					}
+					$fp = Vault::append_at( $dir . '/incoming.bin', $s['received'] );
+					try {
+						Vault::write( $fp, $chunk );
+						Vault::sync( $fp );
+					} finally {
+						fclose( $fp );
+					}
+					$s['received'] += strlen( $chunk );
+					$s['chain'] = hash( 'sha256', $s['chain'] . $hash );
+					if ( $s['received'] === $s['size'] ) {
+						$s['phase'] = 'uploaded';
+					}
+				} elseif ( 'inspect' === $command && 'uploaded' === $s['phase'] ) {
+					try {
+						Streams::check( filesize( $dir . '/incoming.bin' ) === $s['size'] );
+						$s += $this->inspector->inspect( $dir, $target );
+						$s['phase'] = 'inspected';
+					} catch ( \Throwable ) {
+						$s['phase'] = 'invalid';
+					}
+				} else {
+					throw new \RuntimeException( 'stale' );
+				}
+				++$s['revision'];
+			}
+			Vault::checkpoint( $dir, $s );
+			return self::summary( $s );
+		} );
+	}
+}
