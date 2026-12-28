@@ -19,7 +19,7 @@ final class ReplicaMap {
 		return array( 'domain' => $m[1], 'path' => $m[2] . '/' );
 	}
 
-	public function __construct( private string $prefix, array $source, array $targets, int $main ) {
+	public function __construct( private string $prefix, array $source, array $targets, int $main, private bool $network = true ) {
 		PrivateFile::check( count( $source ) === count( $targets ) && isset( $source[ $main ] ) && count( $targets ) <= 100, 'site_count' );
 		$aliases = $seen = array();
 		foreach ( $source as $id => $pair ) {
@@ -46,16 +46,16 @@ final class ReplicaMap {
 
 	public function row( string $table, array $row, array $text ): ?array {
 		$name = substr( $table, strlen( $this->prefix ) );
-		if ( 'blogs' === $name ) {
+		if ( $this->network && 'blogs' === $name ) {
 			return array_replace( $row, $this->routes[ $row['blog_id'] ] );
 		}
-		if ( 'site' === $name ) {
+		if ( $this->network && 'site' === $name ) {
 			return array_replace( $row, $this->routes[ $this->topology['main'] ] );
 		}
 		if ( 'users' === $name ) {
 			$row['user_activation_key'] = '';
 		}
-		if ( 'signups' === $name ) {
+		if ( $this->network && 'signups' === $name ) {
 			return null;
 		}
 		$option = isset( $this->options[ $table ] );

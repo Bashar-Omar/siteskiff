@@ -56,5 +56,6 @@ jobs:
         env:
           SSK_TEST_PASSWORD: siteskiff-fixture
       - run: php tests/replica.php
+        timeout-minutes: 2
         env:
           SSK_TEST_PASSWORD: siteskiff-fixture

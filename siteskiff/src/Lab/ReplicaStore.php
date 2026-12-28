@@ -24,6 +24,11 @@ final class ReplicaStore {
 		$this->map = $this->mapping( $sites );
 	}
 
+	public function close(): void {
+		$this->reader->close();
+		$this->writer->close();
+	}
+
 	public static function connect( string $name, string $user, string $password ): \mysqli {
 		$port = (int) ( explode( ':', DB_HOST )[1] ?? 3306 );
 		$db = new \mysqli( '127.0.0.1', $user, $password, $name, $port );
@@ -72,6 +77,11 @@ final class ReplicaStore {
 
 	private function mapping( array $sites ): ReplicaMap {
 		global $wpdb;
+		if ( ! is_multisite() ) {
+			$pair = $this->siteOptions( $this->prefix . 'options' );
+			$pair['route'] = $pair['home'];
+			return new ReplicaMap( $this->prefix, array( 1 => $pair ), $sites, 1, false );
+		}
 		$main = (int) get_main_site_id();
 		$network = self::id( $this->prefix . 'site' );
 		$blogs = self::id( $this->prefix . 'blogs' );
@@ -83,15 +93,20 @@ final class ReplicaStore {
 			$id = (int) $row['blog_id'];
 			PrivateFile::check( (int) $row['site_id'] === get_current_network_id(), 'network' );
 			$name = $wpdb->get_blog_prefix( $id ) . 'options';
-			$table = self::id( $name );
-			$options = $this->reader->query( "SELECT option_name,option_value FROM $table WHERE option_name IN ('home','siteurl','upload_path','upload_url_path')" );
-			$pair = array_column( $options->fetch_all( MYSQLI_ASSOC ), 'option_value', 'option_name' );
-			PrivateFile::check( empty( $pair['upload_path'] ) && empty( $pair['upload_url_path'] ) && ! empty( $pair['home'] ) && ! empty( $pair['siteurl'] ), 'custom_layout' );
+			$pair = $this->siteOptions( $name );
 			$pair['route'] = parse_url( $pair['home'], PHP_URL_SCHEME ) . '://' . $row['domain'] . $row['path'];
-			$pair['table'] = $name;
 			$source[ $id ] = $pair;
 		}
 		return new ReplicaMap( $this->prefix, $source, $sites, $main );
+	}
+
+	private function siteOptions( string $name ): array {
+		$table = self::id( $name );
+		$options = $this->reader->query( "SELECT option_name,option_value FROM $table WHERE option_name IN ('home','siteurl','upload_path','upload_url_path')" );
+		$pair = array_column( $options->fetch_all( MYSQLI_ASSOC ), 'option_value', 'option_name' );
+		PrivateFile::check( empty( $pair['upload_path'] ) && empty( $pair['upload_url_path'] ) && ! empty( $pair['home'] ) && ! empty( $pair['siteurl'] ), 'custom_layout' );
+		$pair['table'] = $name;
+		return $pair;
 	}
 
 	public function destinations(): array {
@@ -145,14 +160,37 @@ final class ReplicaStore {
 		return $result;
 	}
 
-	public function copy( array $expected ): void {
-		PrivateFile::check( ! $this->destinations(), 'occupied_database' );
-		foreach ( $this->tables as $name => $meta ) {
+	public function copy( array $expected, ?ReplicaJournal $journal = null, int $batch = PHP_INT_MAX ): int {
+		$actual = $this->destinations();
+		PrivateFile::check( $journal || ! $actual, 'occupied_database' );
+		$names = array_keys( $this->tables );
+		$done = $journal ? $journal->completed( $names, $actual ) : 0;
+		foreach ( $names as $index => $name ) {
 			$table = self::id( $name );
-			$this->writer->query( "CREATE TABLE $table LIKE " . self::id( DB_NAME ) . '.' . $table );
-			if ( null !== $meta['next'] ) {
-				PrivateFile::check( ctype_digit( (string) $meta['next'] ), 'sequence' );
-				$this->writer->query( "ALTER TABLE $table AUTO_INCREMENT=" . $meta['next'] );
+			$meta = $this->tables[ $name ];
+			if ( $index < $done ) {
+				PrivateFile::check( $this->stream( $name, false, false ) === $expected[ $name ], 'table_drift' );
+				continue;
+			}
+			if ( 0 === $batch-- ) {
+				break;
+			}
+			$journal?->save( $done, $name );
+			if ( isset( $actual[ $index ] ) ) {
+				// A crash can leave a committed table or an empty one after transaction rollback.
+				$current = $this->stream( $name, false, false );
+				if ( $current === $expected[ $name ] ) {
+					++$done;
+					$journal?->save( $done, null );
+					continue;
+				}
+				PrivateFile::check( 0 === $current['rows'], 'table_drift' );
+			} else {
+				$this->writer->query( "CREATE TABLE $table LIKE " . self::id( DB_NAME ) . '.' . $table );
+				if ( null !== $meta['next'] ) {
+					PrivateFile::check( ctype_digit( (string) $meta['next'] ), 'sequence' );
+					$this->writer->query( "ALTER TABLE $table AUTO_INCREMENT=" . $meta['next'] );
+				}
 			}
 			$this->writer->begin_transaction();
 			try {
@@ -162,6 +200,9 @@ final class ReplicaStore {
 				$this->writer->rollback();
 				throw $e;
 			}
+			++$done;
+			$journal?->save( $done, null );
 		}
+		return $done;
 	}
 }

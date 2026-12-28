@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0-alpha.1 • 2026-12-28
+
+- Added private single-site replicas, signed checkpoints, verified file reuse, bounded table batches and a per-site boot health report.
+
 ## 0.11.0-alpha.1 • 2026-12-28
 
 - Added a private network replica workflow with explicit per-site domain mapping, fresh CLI configuration and restricted target credentials.

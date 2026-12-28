@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.11.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.12.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
@@ -12,7 +12,7 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only.
 
-[Private network replica](docs/replica.md) creates a separate CLI-only WordPress Multisite installation on a disposable local database server. It requires a network administrator and an explicit domain map.
+[Private replica](docs/replica.md) creates a resumable CLI-only copy of a WordPress site or network on a disposable local database server. It requires an authorized administrator and an explicit domain map.
 
 ## Install
 

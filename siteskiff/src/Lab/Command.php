@@ -17,6 +17,9 @@ final class Command {
 						'elementor' => self::elementor( $args[0], $options ),
 					};
 					\WP_CLI::line( wp_json_encode( $result ) );
+					if ( false === ( $result['ok'] ?? true ) ) {
+						\WP_CLI::halt( 1 );
+					}
 				} catch ( \Throwable $error ) {
 					$reason = $error instanceof \RuntimeException && preg_match( '/^[a-z_]{2,30}$/D', $error->getMessage() ) ? $error->getMessage() : 'unavailable';
 					\WP_CLI::error( 'SiteSkiff stopped (' . $reason . '). Check the isolated lab and private inputs.' );

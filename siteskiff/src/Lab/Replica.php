@@ -8,8 +8,12 @@ final class Replica {
 	public static function run( string $action, array $options ): array {
 		global $wpdb;
 		PrivateFile::authorize();
-		PrivateFile::check( is_multisite() && is_main_network() && is_plugin_active_for_network( 'siteskiff/siteskiff.php' ), 'network_admin' );
-		PrivateFile::check( in_array( $action, array( 'plan', 'build', 'verify' ), true ), 'action' );
+		if ( 'health' === $action ) {
+			return ReplicaHealth::inspect();
+		}
+		PrivateFile::check( is_multisite() ? is_main_network() && is_plugin_active_for_network( 'siteskiff/siteskiff.php' ) :
+			current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' ), 'replica_admin' );
+		PrivateFile::check( in_array( $action, array( 'plan', 'build', 'resume', 'verify' ), true ), 'action' );
 		PrivateFile::check( ABSPATH . 'wp-content' === WP_CONTENT_DIR && WP_PLUGIN_DIR === WP_CONTENT_DIR . '/plugins'
 			&& ! defined( 'UPLOADS' ) && ! defined( 'CUSTOM_USER_TABLE' ) && ! defined( 'CUSTOM_USER_META_TABLE' )
 			&& ! get_site_option( 'ms_files_rewriting' ), 'custom_layout' );
@@ -23,23 +27,28 @@ final class Replica {
 		$db->lock();
 		if ( 'verify' === $action ) {
 			PrivateFile::check( ! is_link( $dir ) && is_dir( $ready ) && ! is_link( $ready ) && ! is_link( $ready . '/public' ), 'not_ready' );
-			$receipt = PrivateFile::read( $dir . '/receipt.json' );
-			$signature = $receipt['signature'] ?? '';
-			unset( $receipt['signature'] );
-			PrivateFile::check( hash_equals( hash_hmac( 'sha256', serialize( $receipt ), wp_salt( 'nonce' ) ), $signature ), 'receipt' );
+			$receipt = ReplicaJournal::read( $dir . '/receipt.json' );
 			PrivateFile::check( $receipt['root'] === $dir && $receipt['map'] === $map && $receipt['source'] === DB_NAME && $receipt['actor'] === get_current_user_id(), 'context' );
 			PrivateFile::check( ! is_link( $ready . '/wp-config.php' ) && hash_file( 'sha256', $ready . '/wp-config.php' ) === $receipt['config']
 				&& ReplicaFiles::inventory( $ready . '/public/', false ) === $receipt['files']
 				&& $db->scan( false ) === $receipt['tables'], 'replica_changed' );
 			return array( 'verified' => true, 'plan' => $receipt['plan'] );
 		}
-		PrivateFile::check( ! file_exists( $dir ) && ! is_link( $dir ) && ! $db->destinations(), 'occupied' );
+		$resume = 'resume' === $action;
+		if ( $resume ) {
+			foreach ( array( $dir, $stage, $stage . '/public' ) as $location ) {
+				PrivateFile::check( ! is_link( $location ) && is_dir( $location ) && ! ( fileperms( $location ) & 0077 ), 'workspace' );
+			}
+			PrivateFile::check( ! file_exists( $ready ) && ! is_link( $ready ), 'occupied' );
+		} else {
+			PrivateFile::check( ! file_exists( $dir ) && ! is_link( $dir ) && ! $db->destinations(), 'occupied' );
+		}
 		$files = ReplicaFiles::inventory( ABSPATH, true );
 		$tables = $db->scan( true );
 		$record = array(
-			'format' => 1, 'source' => DB_NAME, 'actor' => get_current_user_id(), 'map' => $map,
+			'format' => 2, 'source' => DB_NAME, 'actor' => get_current_user_id(), 'map' => $map,
 			'root' => $dir, 'prefix' => $wpdb->base_prefix, 'files' => $files, 'tables' => $tables,
-			'user' => getenv( 'SSK_CLONE_USER' ), 'network' => get_current_network_id(), 'topology' => $db->map->topology, 'subdomains' => is_subdomain_install(),
+			'user' => getenv( 'SSK_CLONE_USER' ), 'network' => is_multisite() ? get_current_network_id() : 0, 'topology' => $db->map->topology, 'subdomains' => is_multisite() && is_subdomain_install(),
 		);
 		$plan = hash_hmac( 'sha256', serialize( $record ), wp_salt( 'nonce' ) );
 		$summary = array(
@@ -51,23 +60,33 @@ final class Replica {
 		}
 		PrivateFile::check( true === ( $options['trusted'] ?? false ) && true === ( $options['offline'] ?? false )
 			&& hash_equals( $plan, $options['confirm'] ?? '' ), 'confirmation' );
+		$batch = $options['batch'] ?? '1000000';
+		PrivateFile::check( is_string( $batch ) && preg_match( '/^[1-9][0-9]{0,6}$/D', $batch ), 'batch' );
 		$config = self::configuration( $record );
-		PrivateFile::check( mkdir( $dir, 0700 ) && mkdir( $stage, 0700 ) && mkdir( $stage . '/public', 0700 ), 'workspace' );
-		PrivateFile::write( $dir . '/started.json', $summary );
-		PrivateFile::check( ReplicaFiles::inventory( ABSPATH, true, $stage . '/public/' ) === $files
+		if ( ! $resume ) {
+			PrivateFile::check( mkdir( $dir, 0700 ) && mkdir( $stage, 0700 ) && mkdir( $stage . '/public', 0700 ), 'workspace' );
+			PrivateFile::write( $dir . '/started.json', $summary );
+		}
+		$journal = new ReplicaJournal( $dir, $plan, $resume );
+		PrivateFile::check( ReplicaFiles::inventory( ABSPATH, true, $stage . '/public/', $resume ) === $files
 			&& ReplicaFiles::inventory( $stage . '/public/', false ) === $files, 'file_mismatch' );
-		$db->copy( $tables );
+		$done = $db->copy( $tables, $journal, (int) $batch );
+		if ( $done < count( $tables ) ) {
+			return $summary + array( 'ready' => false, 'completed' => $done, 'remaining' => count( $tables ) - $done );
+		}
 		PrivateFile::check( $tables === $db->scan( false ), 'table_mismatch' );
-		$fp = fopen( $stage . '/wp-config.php', 'xb' );
+		// Publish the configuration only after verifying all data. Replace only our pending config.
+		$temp = $dir . '/config-' . bin2hex( random_bytes( 12 ) );
+		$fp = fopen( $temp, 'xb' );
 		try {
-			PrivateFile::check( chmod( $stage . '/wp-config.php', 0600 ) && fwrite( $fp, $config ) === strlen( $config ) && fflush( $fp ), 'config' );
+			PrivateFile::check( chmod( $temp, 0600 ) && fwrite( $fp, $config ) === strlen( $config ) && fflush( $fp ), 'config' );
 		} finally {
 			fclose( $fp );
 		}
+		PrivateFile::check( ! is_link( $stage . '/wp-config.php' ) && rename( $temp, $stage . '/wp-config.php' ), 'config' );
 		$receipt = $record + array( 'config' => hash( 'sha256', $config ), 'plan' => $plan );
-		$receipt['signature'] = hash_hmac( 'sha256', serialize( $receipt ), wp_salt( 'nonce' ) );
-		PrivateFile::write( $dir . '/receipt.json', $receipt );
-		PrivateFile::check( ! file_exists( $ready ) && rename( $stage, $ready ), 'promotion' );
+		ReplicaJournal::write( $dir . '/receipt.json', $receipt );
+		PrivateFile::check( ! file_exists( $ready ) && ! is_link( $ready ) && rename( $stage, $ready ), 'promotion' );
 		return $summary + array( 'ready' => true );
 	}
 
@@ -88,9 +107,14 @@ final class Replica {
 			'DB_CHARSET' => DB_CHARSET, 'DB_COLLATE' => defined( 'DB_COLLATE' ) ? DB_COLLATE : '',
 			'WP_ENVIRONMENT_TYPE' => 'local', 'WP_HTTP_BLOCK_EXTERNAL' => true, 'DISALLOW_FILE_MODS' => true,
 			'DISABLE_WP_CRON' => true, 'AUTOMATIC_UPDATER_DISABLED' => true, 'WP_CACHE' => false,
-			'MULTISITE' => true, 'SUBDOMAIN_INSTALL' => $record['subdomains'], 'DOMAIN_CURRENT_SITE' => $route['domain'],
-			'PATH_CURRENT_SITE' => $route['path'], 'SITE_ID_CURRENT_SITE' => $record['network'], 'BLOG_ID_CURRENT_SITE' => $main,
+			'SSK_REPLICA_SITES' => $record['map']['sites'],
 		);
+		if ( $record['network'] ) {
+			$settings += array(
+				'MULTISITE' => true, 'SUBDOMAIN_INSTALL' => $record['subdomains'], 'DOMAIN_CURRENT_SITE' => $route['domain'],
+				'PATH_CURRENT_SITE' => $route['path'], 'SITE_ID_CURRENT_SITE' => $record['network'], 'BLOG_ID_CURRENT_SITE' => $main,
+			);
+		}
 		foreach ( array( 'AUTH', 'SECURE_AUTH', 'LOGGED_IN', 'NONCE' ) as $key ) {
 			foreach ( array( '_KEY', '_SALT' ) as $suffix ) {
 				$settings[ $key . $suffix ] = bin2hex( random_bytes( 48 ) );
