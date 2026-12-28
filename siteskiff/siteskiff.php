@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.8.0-alpha.1
+ * Version: 0.9.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -33,13 +33,14 @@ if ( is_multisite() || ( ! is_admin() && ! wp_doing_cron() && ! ( defined( 'WP_C
 }
 register_deactivation_hook( __FILE__, static function () {
 	wp_unschedule_hook( 'siteskiff_expire' );
+	wp_unschedule_hook( 'siteskiff_history_drill' );
 	wp_unschedule_hook( 'siteskiff_local_run' );
 	wp_unschedule_hook( 'siteskiff_drive_tick' );
 	wp_unschedule_hook( 'siteskiff_drive_copy' );
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -51,10 +52,20 @@ register_deactivation_hook( __FILE__, static function () {
 	$drive = new Drive\Controller( $jobs );
 	add_action( Drive\Controller::HOOK, array( $drive, 'cron' ) );
 	add_action( Drive\Controller::COPY, array( $drive, 'retry_copy' ), 10, 4 );
-	$runner = new Schedule\Runner( $jobs, $database, \Closure::fromCallable( array( $drive, 'scheduled' ) ) );
+	$guard = new History\UpdateGuard( $jobs, $catalog );
+	$history = new History\Controller( $jobs, $guard );
+	add_filter( 'upgrader_pre_install', array( $guard, 'before' ), 1, 2 );
+	add_filter( 'upgrader_post_install', array( $guard, 'after' ), 99, 2 );
+	add_action( History\Controller::DRILL, array( $history, 'cron' ) );
+	$runner = new Schedule\Runner( $jobs, $database, static function ( $kind, $id, $receipt ) use ( $drive, $history ) {
+		$history->scheduled( $kind, $id, $receipt );
+		$drive->scheduled( $kind, $id, $receipt );
+	} );
 	add_action( Schedule\Runner::HOOK, array( $runner, 'cron' ), 10, 2 );
 	$transfer = new Peer\Controller( $jobs );
 	if ( is_admin() ) {
+		add_action( 'siteskiff_history_view', array( $history, 'view' ) );
+		add_action( 'admin_post_siteskiff_history', array( $history, 'save' ) );
 		add_action( 'admin_post_siteskiff_seal', array( new Crypto\Download( $jobs ), 'send' ) );
 		add_action( 'wp_ajax_siteskiff_drive', array( $drive, 'ajax' ) );
 		add_action( 'admin_post_siteskiff_drive_callback', array( $drive, 'callback' ) );
@@ -72,6 +83,13 @@ register_deactivation_hook( __FILE__, static function () {
 		add_action( 'admin_post_siteskiff_stream', array( $jobs, 'stream' ) );
 	}
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		\WP_CLI::add_command( 'siteskiff history-status', static function () use ( $history ) {
+			try {
+				\WP_CLI::line( wp_json_encode( $history->status() ) );
+			} catch ( \Throwable ) {
+				\WP_CLI::error( 'History unavailable.' );
+			}
+		} );
 		\WP_CLI::add_command( 'siteskiff transfer-status', static function () use ( $transfer ) {
 			try {
 				\WP_CLI::line( wp_json_encode( $transfer->status() ) );

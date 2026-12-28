@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0-alpha.1 • 2026-12-28
+
+- Added private SSF1 frame history with ordered reconstruction, leaf-only pruning and weekly recovery drills.
+- Added opt-in component ZIP protection for interactive plugin and theme updates on isolated installations.
+- Added optional operator tools for S3, SFTP and WebDAV readback and explicitly selected read-only MCP capabilities.
+
 ## 0.8.0-alpha.1 • 2026-12-28
 
 - Added SSX1 encrypted downloads, offline key creation and decryption, private inbox unlock and isolated inspection.

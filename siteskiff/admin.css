@@ -75,3 +75,6 @@
 #ss-cloud code,#ssc-history {overflow-wrap:anywhere}
 #ss-cloud button {margin-block:4px}
 #ssc-error {color:#9a3412}
+#ss-history form{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid #dae6e2;padding-block:16px}
+#ss-history label,#ss-history strong{flex:1 1 250px;overflow-wrap:anywhere}
+#ss-history form button{min-height:40px}
