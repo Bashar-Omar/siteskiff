@@ -3,7 +3,7 @@ namespace SiteSkiff;
 defined( 'ABSPATH' ) || exit;
 
 final class Admin {
-	public function __construct( private Catalog $catalog, private Archive $archive, private JobController $jobs ) {}
+	public function __construct( private Catalog $catalog, private Archive $archive, private JobController $jobs, private Database\Controller $database ) {}
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
@@ -19,8 +19,8 @@ final class Admin {
 			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
 			add_action( 'load-' . $hook, static function () {
 				$entry = dirname( __DIR__ ) . '/siteskiff.php';
-				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.2.0' );
-				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.2.0', true );
+				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.3.0' );
+				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.3.0', true );
 			} );
 		}
 	}
@@ -37,6 +37,11 @@ final class Admin {
 			} catch ( \Throwable $e ) {
 				// An active worker may hold the lock. The UI retries on the next visit.
 			}
+		}
+		try {
+			$tables = $this->database->catalog();
+		} catch ( \Throwable ) {
+			$tables = array();
 		}
 		$ready = (bool) $this->archive->temp_root();
 		require dirname( __DIR__ ) . '/view.php';

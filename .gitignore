@@ -7,3 +7,4 @@ vendor/
 *.ssk
 __pycache__/
 wp-config.php
+*.ssdb

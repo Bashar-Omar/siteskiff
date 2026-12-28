@@ -18,3 +18,11 @@ The .ssk file begins with ASCII `SITESKIFF-FILES/1` followed by LF. Each record 
 A file header contains name, size, offset, raw and codec. Offsets are uncompressed bytes starting at zero. The codec is store or a single raw DEFLATE stream. Already compressed media normally uses store. The last frame has end=true, files, bytes, parts and skipped, with no payload or trailing bytes. Empty files have a single empty frame. Empty directories and permissions are not recorded.
 
 This is the implemented SSF1 file-only format. The proposed SS1 portable site format and the older Quick ZIP manifest are separate. No compatibility with third-party archives is claimed. Keep the independent Python reader and existing fixtures when evolving the format.
+
+## Worker coordination in 0.3
+
+Within a locked slot, an HTTP mutation must present both the active job ID and its current revision. Every successful step advances the revision. A stale request returns 409 before any append or discard. The caller must reload status. A lock serializes commits even when two workers race. Use one local volume with working advisory locks and atomic rename. No distributed coordination is provided.
+
+The worker compares size and modification time to the inventory across requests. Device, inode and change time are compared locally between the open handle and the path before and after a read. Virtual workers can assign different inode numbers to identical files. A rolling digest checks directory replay order. Verification decodes each frame and compares its bytes against a fresh source read at the expected inventory offset. This costs a second source read. An edit before the initial read or after verification can still escape detection. Keep the source quiet.
+
+Older jobs default to revision zero. Older directory checkpoints initialize a digest on replay. In-progress verification without an inventory cursor restarts verification. SSF1 and completed file downloads remain unchanged. Discard a previously failed job before retrying. The separate [SSDB1 database stream](database.md) never appends to a file snapshot.

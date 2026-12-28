@@ -2,14 +2,14 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap ss-lab" id="ss" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_job' ) ); ?>" data-ready="<?php echo esc_attr( $doctor['storage'] || ! empty( $doctor['busy'] ) ? '1' : '0' ); ?>">
-<h1><span>◩</span> SiteSkiff <small>ALPHA 02</small></h1>
+<h1><span>◩</span> SiteSkiff <small>ALPHA 03</small></h1>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="siteskiff_export">
 	<?php wp_nonce_field( 'siteskiff_export' ); ?>
 	<header>
 		<b>LOCAL FILES</b>
 		<h2><?php esc_html_e( 'Choose what to keep.', 'siteskiff' ); ?></h2>
-		<p><?php esc_html_e( 'Save selected components and local media. The database and site restore are not included. Keep exports private.', 'siteskiff' ); ?></p>
+		<p><?php esc_html_e( 'Save selected components and local media. Database export is separate. Site restore is not included. Keep exports private.', 'siteskiff' ); ?></p>
 	</header>
 	<div class="ss-rail">
 		<details><summary><?php esc_html_e( 'Server check', 'siteskiff' ); ?></summary>
@@ -17,8 +17,8 @@ defined( 'ABSPATH' ) || exit;
 		<button type="button" id="ss-report">Download redacted report</button>
 		<script type="application/json" id="ss-info"><?php echo wp_json_encode( $doctor, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script></details>
 		<div id="ss-job" hidden>
-			<strong id="ss-phase" role="status" aria-live="polite"></strong>
-			<progress id="ss-progress" aria-label="Current phase"></progress>
+			<strong id="ss-phase" role="status" aria-live="polite" aria-atomic="true"></strong>
+			<progress id="ss-progress" aria-label="Current phase" aria-describedby="ss-count"></progress>
 			<p id="ss-count"></p>
 			<details id="ss-skips"><summary>Exclusions</summary><pre></pre></details>
 			<div class="ss-actions">
@@ -48,6 +48,13 @@ defined( 'ABSPATH' ) || exit;
 	<?php endforeach; ?>
 	</section>
 	<footer id="ss-create">
+	<details id="ss-browser"><summary>Choose a single subfolder</summary>
+	<p>Check one theme, plugin folder or media month above. Open a child folder to narrow the snapshot. Folder choices expire in one hour.</p>
+	<div class="ss-actions"><button type="button" id="ss-browse">Browse selected folder</button><button type="button" id="ss-reset">Reset</button></div>
+	<strong id="ss-path" role="status"></strong><div class="ss-actions" id="ss-children"></div></details>
+	<details id="ss-audit"><summary>Check local media availability</summary>
+	<p>Checks originals registered in the Media Library. Remote files and thumbnails are not downloaded.</p>
+	<button type="button" id="ss-media">Check originals</button><p role="status" id="ss-media-result"></p></details>
 	<details id="ss-filter"><summary>Filter snapshot files</summary>
 	<div class="ss-actions">
 	<label>Extensions<input id="ss-extensions" placeholder="jpg, png, webp" maxlength="256"></label>
@@ -66,4 +73,5 @@ defined( 'ABSPATH' ) || exit;
 	<small>Quick ZIP is for plugins and themes only. 24 MiB total, 8 MiB per file, 12,000 files.</small>
 	</footer>
 </form>
+<?php require __DIR__ . '/database-view.php'; ?>
 </div>

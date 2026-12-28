@@ -24,7 +24,7 @@ final class Engine {
 				'paused' => false, 'error' => '', 'roots' => $roots, 'stack' => array(),
 				'files' => 0, 'total' => 0, 'done' => 0, 'bytes' => 0, 'parts' => 0,
 				'index_size' => 0, 'cursor' => 0, 'offset' => 0, 'written' => 0,
-				'checked' => 0, 'verified' => 0, 'skipped' => array(), 'examples' => array(),
+				'revision' => 0, 'verify_cursor' => 0, 'verify_offset' => 0, 'checked' => 0, 'verified' => 0, 'skipped' => array(), 'examples' => array(),
 			);
 			Vault::checkpoint( $dir, $s );
 			return self::summary( $s );
@@ -32,16 +32,21 @@ final class Engine {
 	}
 
 	private static function summary( array $s ): array {
-		$fields = array( 'id', 'phase', 'paused', 'error', 'files', 'total', 'done', 'bytes', 'parts', 'written', 'checked', 'skipped', 'examples' );
+		$s['revision'] ??= 0;
+		$fields = array( 'id', 'revision', 'phase', 'paused', 'error', 'files', 'total', 'done', 'bytes', 'parts', 'written', 'checked', 'skipped', 'examples' );
 		return array_intersect_key( $s, array_flip( $fields ) );
 	}
 
-	public function command( string $action, string $id = '' ): array {
-		return $this->vault->locked( function ( $dir, $s ) use ( $action, $id ) {
+	public function command( string $action, string $id = '', ?int $revision = null ): array {
+		return $this->vault->locked( function ( $dir, $s ) use ( $action, $id, $revision ) {
 			if ( 'status' === $action ) {
 				return $s ? self::summary( $s ) : array( 'phase' => 'idle' );
 			}
 			if ( ! $s || ! hash_equals( $s['id'], $id ) ) {
+				throw new \RuntimeException( 'stale' );
+			}
+			$s['revision'] ??= 0;
+			if ( null !== $revision && $revision !== $s['revision'] ) {
 				throw new \RuntimeException( 'stale' );
 			}
 			if ( 'discard' === $action ) {
@@ -81,6 +86,7 @@ final class Engine {
 			} elseif ( 'tick' !== $action ) {
 				throw new \InvalidArgumentException();
 			}
+			++$s['revision'];
 			Vault::checkpoint( $dir, $s );
 			return self::summary( $s );
 		} );
@@ -130,17 +136,18 @@ final class Engine {
 	}
 
 	private function read_source( string $path, array $stat, int $offset ): string {
-		if ( Inventory::inspect( $path ) !== $stat || ! is_file( $path ) ) {
+		$local = Inventory::inspect( $path );
+		if ( ! Inventory::stable( $local, $stat ) || ! is_file( $path ) ) {
 			throw new \RuntimeException( 'source_changed' );
 		}
 		$input = Vault::open( $path, 'rb' );
 		try {
-			if ( Inventory::identity( fstat( $input ) ) !== $stat || 0 !== fseek( $input, $offset ) ) {
+			if ( Inventory::identity( fstat( $input ) ) !== $local || 0 !== fseek( $input, $offset ) ) {
 				throw new \RuntimeException( 'source_changed' );
 			}
 			$n = min( Frames::BLOCK, $stat['size'] - $offset );
 			$data = $n ? fread( $input, $n ) : '';
-			if ( false === $data || strlen( $data ) !== $n || Inventory::identity( fstat( $input ) ) !== $stat || Inventory::inspect( $path ) !== $stat ) {
+			if ( false === $data || strlen( $data ) !== $n || Inventory::identity( fstat( $input ) ) !== $local || Inventory::inspect( $path ) !== $local ) {
 				throw new \RuntimeException( 'source_changed' );
 			}
 			return $data;
@@ -154,29 +161,56 @@ final class Engine {
 	}
 
 	private function verify( string $dir, array &$s, float $deadline ): void {
+		// Older in-progress checkpoints lack the secondary cursor. Recheck from zero.
+		if ( ! isset( $s['verify_cursor'] ) ) {
+			$s['checked'] = $s['verified'] = $s['verify_cursor'] = $s['verify_offset'] = 0;
+		}
 		$file = Vault::open( $dir . '/snapshot.ssk', 'rb' );
+		$index = Vault::open( $dir . '/inventory', 'rb' );
 		try {
-			if ( fstat( $file )['size'] !== $s['written'] || 0 !== fseek( $file, $s['checked'] ) ) {
+			if ( fstat( $file )['size'] !== $s['written'] || 0 !== fseek( $file, $s['checked'] ) ||
+				fstat( $index )['size'] !== $s['index_size'] ) {
 				throw new \RuntimeException( 'truncated' );
 			}
 			if ( ! $s['checked'] && fgets( $file, 64 ) !== Frames::MAGIC ) {
 				throw new \RuntimeException( 'corrupt' );
 			}
 			$start = $s['checked'];
-			while ( microtime( true ) < $deadline && $s['checked'] - $start < 16 * Frames::BLOCK ) {
-				[ $meta, $stored ] = Frames::read( $file );
+			for ( $i = 0; $i < 250 && microtime( true ) < $deadline && $s['checked'] - $start < 16 * Frames::BLOCK; ++$i ) {
+				[ $meta, $stored, $payload ] = Frames::read( $file );
 				$s['checked'] = ftell( $file );
 				if ( isset( $meta['end'] ) ) {
-					if ( $stored || $s['verified'] !== $s['parts'] || $s['checked'] !== $s['written'] || self::footer( $s ) !== $meta ) {
+					if ( $stored || $s['verified'] !== $s['parts'] || $s['checked'] !== $s['written'] ||
+						$s['verify_cursor'] !== $s['index_size'] || $s['verify_offset'] || self::footer( $s ) !== $meta ) {
 						throw new \RuntimeException( 'corrupt' );
 					}
 					$s['phase'] = 'ready';
 					break;
 				}
+				if ( 0 !== fseek( $index, $s['verify_cursor'] ) || false === ( $line = fgets( $index ) ) ) {
+					throw new \RuntimeException( 'truncated' );
+				}
+				[ $path, $name, $stat ] = json_decode( $line, true, 8, JSON_THROW_ON_ERROR );
+				if ( $meta['name'] !== $name || $meta['size'] !== $stat['size'] || $meta['offset'] !== $s['verify_offset'] ) {
+					throw new \RuntimeException( 'corrupt' );
+				}
+				$raw = 'deflate' === $meta['codec'] ? gzinflate( $payload, Frames::BLOCK ) : $payload;
+				if ( false === $raw || strlen( $raw ) !== $meta['raw'] ) {
+					throw new \RuntimeException( 'corrupt' );
+				}
+				if ( $raw !== $this->read_source( $path, $stat, $meta['offset'] ) ) {
+					throw new \RuntimeException( 'source_changed' );
+				}
+				$s['verify_offset'] += strlen( $raw );
+				if ( $s['verify_offset'] === $stat['size'] ) {
+					$s['verify_cursor'] = ftell( $index );
+					$s['verify_offset'] = 0;
+				}
 				++$s['verified'];
 			}
 		} finally {
 			fclose( $file );
+			fclose( $index );
 		}
 	}
 

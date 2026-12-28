@@ -16,3 +16,24 @@ jobs:
       - run: php tests/catalog.php
       - run: php -d memory_limit=32M tests/engine.php fixture.ssk
       - run: python3 tools/test_snapshot.py
+  database:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: siteskiff-fixture
+          MARIADB_DATABASE: ssk_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: php tests/database.php fixture.ssdb
+        env:
+          SSK_TEST_PASSWORD: siteskiff-fixture
+      - run: python3 tools/test_database.py

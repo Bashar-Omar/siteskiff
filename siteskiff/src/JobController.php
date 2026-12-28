@@ -9,11 +9,40 @@ final class JobController {
 		return ! is_multisite() && current_user_can( 'manage_options' ) && current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' );
 	}
 
-	private function vault(): Vault {
+	public function vault( ?int $owner = null ): Vault {
 		$base = defined( 'SITESKIFF_STORAGE_DIR' ) ? SITESKIFF_STORAGE_DIR : sys_get_temp_dir();
-		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . get_current_user_id(), wp_salt( 'auth' ) );
+		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . ( $owner ?? get_current_user_id() ), wp_salt( 'auth' ) );
 		$uploads = wp_get_upload_dir();
 		return new Vault( $base, $key, array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, $uploads['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) );
+	}
+
+	public function schedule( int $owner, int $delay = DAY_IN_SECONDS ): void {
+		if ( $owner > 0 && ! wp_next_scheduled( 'siteskiff_expire', array( $owner ) ) ) {
+			wp_schedule_single_event( time() + $delay + 10, 'siteskiff_expire', array( $owner ) );
+		}
+	}
+
+	public function cleanup( int $owner ): void {
+		if ( $owner < 1 ) {
+			return;
+		}
+		try {
+			$vault = $this->vault( $owner );
+			$engine = new Engine( $vault, new Inventory() );
+			$engine->expire( DAY_IN_SECONDS );
+			$retry = $vault->locked( static function ( $dir, $state ) {
+				$pending = $dir . '/database.pending';
+				if ( is_file( $pending ) && filemtime( $pending ) < time() - DAY_IN_SECONDS ) {
+					unlink( $pending );
+				}
+				return is_file( $pending ) || ( $state && 'ready' !== $state['phase'] );
+			} );
+			if ( $retry ) {
+				$this->schedule( $owner, HOUR_IN_SECONDS );
+			}
+		} catch ( \Throwable ) {
+			$this->schedule( $owner, HOUR_IN_SECONDS );
+		}
 	}
 
 	public function engine(): Engine {
@@ -59,6 +88,13 @@ final class JobController {
 		$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
 		$id = sanitize_key( wp_unslash( $_POST['job'] ?? '' ) );
 		try {
+			$browser = new FolderBrowser( $this->catalog );
+			if ( 'folders' === $command ) {
+				wp_send_json_success( $browser->children( (string) wp_unslash( $_POST['root'] ?? '' ), (string) ( $_POST['folder'] ?? '' ), (int) ( $_POST['offset'] ?? 0 ) ) );
+			}
+			if ( 'media' === $command ) {
+				wp_send_json_success( FolderBrowser::media( (int) ( $_POST['offset'] ?? 0 ) ) );
+			}
 			$engine = $this->engine();
 			if ( 'start' === $command ) {
 				$keys = json_decode( wp_unslash( (string) ( $_POST['keys'] ?? '[]' ) ), true, 4, JSON_THROW_ON_ERROR );
@@ -69,9 +105,16 @@ final class JobController {
 				if ( ! is_array( $filter ) ) {
 					throw new \InvalidArgumentException();
 				}
-				$job = $engine->start( $this->catalog->select( $keys, true ), $filter );
+				$folder = (string) ( $_POST['folder'] ?? '' );
+				$items = '' === $folder ? $this->catalog->select( $keys, true ) : $browser->select( $folder );
+				$this->schedule( get_current_user_id() );
+				$job = $engine->start( $items, $filter );
 			} else {
-				$job = $engine->command( $command, $id );
+				$revision = filter_var( $_POST['revision'] ?? null, FILTER_VALIDATE_INT );
+				if ( 'status' !== $command && false === $revision ) {
+					throw new \RuntimeException( 'stale' );
+				}
+				$job = $engine->command( $command, $id, (int) $revision );
 			}
 			if ( 'ready' === $job['phase'] ) {
 				$job['url'] = add_query_arg(

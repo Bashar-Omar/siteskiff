@@ -5,9 +5,9 @@
 1. Use a single-site installation with synthetic data. Confirm that your host provides a private local directory outside all served paths. Local backups on the same server can be lost with that server.
 2. Optionally define SITESKIFF_STORAGE_DIR in wp-config.php as an absolute, existing private directory above the web root. Use the same setting in web and CLI. Otherwise the job uses the PHP system temp directory, which hosts can clear at any time. Verify server aliases yourself. Quick ZIP always uses system temp.
 3. Open Tools → SiteSkiff → Server check. A probe tests a locked write, flush, read and removal. The report includes counts and runtime limits, omitting job URLs, filenames, credentials and absolute paths.
-4. Select plugins or themes. Entries sharing one plugin folder export once. A child theme can include its installed parent. The monthly media picker sees local YYYY/MM directories and their variants only. It cannot see offloaded media, attachments in the database or ungrouped files.
+4. Select plugins or themes. Entries sharing one plugin folder export once. A child theme can include its installed parent. The monthly media picker sees local YYYY/MM directories and their variants only. Select one directory and open Choose a single subfolder to narrow a snapshot. Reset returns to the selected component. Check local media availability scans registered originals in batches and reports IDs with missing or inaccessible local copies. It cannot fetch remote assets or assess generated variants.
 5. Optional snapshot filters apply globally. Extensions are comma-separated without dots. Sizes are inclusive KiB. The date means midnight UTC on the selected day. A filtered theme can be incomplete.
-6. Keep the page open to process. Pause waits for a checkpoint. Closing the page stops further requests. Return as the same user and press Continue. One slot exists per user and site. Download and verify before discarding. After 24 hours of inactivity an unfinished job is eligible for cleanup on the next page visit. Completed jobs require explicit removal.
+6. Keep the page open to process. Pause waits for a checkpoint. Closing the page stops further requests. Return as the same user and press Continue. One slot exists per user and site. Download and verify before discarding. After 24 hours of inactivity an unfinished job is eligible for cleanup via WP-Cron or the next page visit. Completed jobs require explicit removal.
 7. Confirm counts and inspect exclusions. A verified snapshot checks stored parts, not site consistency. Download with the same authenticated session. A single HTTP byte range is supported. Reopen the screen if a link expires. The browser or HTTP client must request a range to resume.
 8. Use the Python reader from the README. Conversion writes to a new path and requires enough disk space plus hard-link support. It does not execute PHP. Do not extract untrusted code or republish customer files.
 
@@ -28,10 +28,11 @@ Rotating WordPress salts, changing paths or switching storage can orphan the pri
 
 ## Optional WP-CLI
 
-Run `wp siteskiff doctor --user=ADMIN` or `wp siteskiff status --user=ADMIN` with an authorized administrator on the same host. Output is JSON. These read-only commands are experimental and have not been exercised under a real WP-CLI installation.
+Run `wp siteskiff doctor --user=ADMIN` or `wp siteskiff status --user=ADMIN` with an authorized administrator on the same host. Output is JSON. See [database export](database.md) for db-list and db-export.
 
 ## Tested combinations
 
 - WordPress Playground 7.2 with PHP 8.3.37, one worker. Installed the plugin ZIP, exported a plugin and theme with a monthly media folder selected, verified 153 files offline, tested HTTP 206 and 416, reload, discard, invalid selections and nonce failures.
-- A two-worker Playground run stopped with source_changed. Multi-worker virtual filesystem compatibility remains open. There is no silent downgrade of the source check.
+- WordPress Playground 7.2 with PHP 8.3.37, two workers. A prior source_changed failure was reproduced with different inode values. In 0.3 the ZIP installed, folder selection worked, 158 files passed offline verification, ranges returned 206 and 416 and the discarded download returned 404.
+- WordPress 7.2, PHP 8.4.29 and MariaDB 11.8 on Linux. Verified a dashboard export, WP-CLI doctor, status, db-list, a single table and all 12 eligible core tables. Checked attachment warnings and cleanup. A separate 605-row fixture covered numeric composite keys, a keyless table, binary, Unicode, concurrent changes, metadata locking and interrupted reads. MySQL and production PHP-FPM fleets still need separate testing.
 - Native Linux PHP 8.4.29 CLI under a 32 MiB PHP limit with a 48 MiB file, 653 files total, 700 frames, 6 MiB PHP peak allocation in that fixture. Not a production benchmark. No shared-host reliability claim.

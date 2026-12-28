@@ -16,3 +16,12 @@ python3 tools/test_verifier.py
 ```
 
 Remove the generated synthetic fixture after the test. No site credentials are needed. Report PHP version, memory limit and storage type when a capture test fails. Keep the main branch releasable and remove merged short-lived branches. A change to the binary format requires reader and writer tests in the same PR.
+
+## Database fixture
+
+Use an isolated MariaDB 11.8 instance on loopback with an empty ssk_test database, the mysqli extension and a disposable root account. Configure SSK_TEST_PORT and SSK_TEST_PASSWORD in the test environment. The test creates randomly named tables, performs a concurrent insert, checks DDL blocking and disconnects its own reader. The output contains synthetic rows. Remove fixture.ssdb after testing.
+
+```sh
+php tests/database.php fixture.ssdb
+python3 tools/test_database.py
+```

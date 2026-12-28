@@ -34,7 +34,7 @@ final class Archive {
 			foreach ( $list as $entry ) {
 				$path = $entry->getPathname();
 				$name = $key . wp_normalize_path( substr( $path, strlen( $base ) ) );
-				if ( $entry->isLink() || ! $entry->isFile() || preg_match( '~(?:^|/)\.|[\x00-\x1f:]|(?:^|/)(wp-config\.php|error_log)$|\.(?:sql|bak|pem|key|log|zip|tar|gz|wpress)$~i', $name ) ) {
+				if ( $entry->isLink() || ! $entry->isFile() || preg_match( '~(?:^|/)\.|[\x00-\x1f:]|(?:^|/)(wp-config\.php|error_log)$|\.(?:sql|bak|pem|key|log|zip|tar|gz|wpress|ssk|ssdb)$~i', $name ) ) {
 					++$skips;
 					continue;
 				}

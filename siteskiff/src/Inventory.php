@@ -9,6 +9,11 @@ final class Inventory {
 		return array_intersect_key( $stat, array_flip( array( 'dev', 'ino', 'size', 'mtime', 'ctime' ) ) );
 	}
 
+	/** Device and inode are only comparable inside a single worker's filesystem. */
+	public static function stable( array $a, array $b ): bool {
+		return $a['size'] === $b['size'] && $a['mtime'] === $b['mtime'];
+	}
+
 	public static function inspect( string $path ): array {
 		clearstatcache( true, $path );
 		$stat = @lstat( $path );
@@ -18,14 +23,14 @@ final class Inventory {
 		return self::identity( $stat );
 	}
 
-	private static function exclusion( string $path, string $name ): ?string {
+	public static function exclusion( string $path, string $name ): ?string {
 		if ( is_link( $path ) ) {
 			return 'link';
 		}
 		if ( str_starts_with( $name, '.' ) || ! preg_match( '//u', $name ) || strpbrk( $name, "\\:" ) || preg_match( '/[\x00-\x1f]/', $name ) ) {
 			return 'hidden_or_invalid';
 		}
-		if ( preg_match( '/^(wp-config\.php|error_log|cache|backups?|ai1wm-backups|updraft|siteskiff-.{64})$|\.(sql|bak|pem|key|log|zip|tar|gz|wpress|ssk)$/iD', $name ) ) {
+		if ( preg_match( '/^(wp-config\.php|error_log|cache|backups?|ai1wm-backups|updraft|siteskiff-.{64})$|\.(sql|bak|pem|key|log|zip|tar|gz|wpress|ssk|ssdb)$/iD', $name ) ) {
 			return 'private_or_generated';
 		}
 		return is_file( $path ) || is_dir( $path ) ? null : 'special';
@@ -37,7 +42,7 @@ final class Inventory {
 			throw new \RuntimeException( 'path_limit' );
 		}
 		if ( is_dir( $path ) ) {
-			$s['stack'][] = array( $path, $name, 0, $stat );
+			$s['stack'][] = array( $path, $name, 0, $stat, '' );
 			return;
 		}
 		if ( ! is_file( $path ) ) {
@@ -73,27 +78,36 @@ final class Inventory {
 				[ $base, $prefix, $offset, $expected ] = $s['stack'][ $top ];
 				$handle = $handles[ $top ] ?? null;
 				if ( null === $handle ) {
-					if ( self::inspect( $base ) !== $expected || ! ( $handle = @opendir( $base ) ) ) {
+					if ( ! self::stable( self::inspect( $base ), $expected ) || ! ( $handle = @opendir( $base ) ) ) {
 						throw new \RuntimeException( 'source_changed' );
 					}
 					$handles[ $top ] = $handle;
+					$digest = '';
 					for ( $j = 0; $j < $offset; ++$j ) {
-						if ( false === readdir( $handle ) ) {
+						$seen = readdir( $handle );
+						if ( false === $seen ) {
 							throw new \RuntimeException( 'source_changed' );
 						}
+						$digest = hash( 'sha256', $digest . $seen );
 					}
+					// A worker may enumerate the same directory in a different order.
+					if ( isset( $s['stack'][ $top ][4] ) && $s['stack'][ $top ][4] !== $digest ) {
+						throw new \RuntimeException( 'source_changed' );
+					}
+					$s['stack'][ $top ][4] = $digest;
 				}
 				$leaf = readdir( $handle );
 				if ( false === $leaf ) {
 					closedir( $handle );
 					unset( $handles[ $top ] );
 					array_pop( $s['stack'] );
-					if ( self::inspect( $base ) !== $expected ) {
+					if ( ! self::stable( self::inspect( $base ), $expected ) ) {
 						throw new \RuntimeException( 'source_changed' );
 					}
 					continue;
 				}
 				++$s['stack'][ $top ][2];
+				$s['stack'][ $top ][4] = hash( 'sha256', $s['stack'][ $top ][4] . $leaf );
 				if ( '.' === $leaf || '..' === $leaf ) {
 					continue;
 				}

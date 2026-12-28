@@ -30,7 +30,7 @@ final class Frames {
 		if ( $n < 2 || $n > $length - 4 ) {
 			throw new \RuntimeException( 'corrupt' );
 		}
-		return array( json_decode( substr( $body, 4, $n ), true, 10, JSON_THROW_ON_ERROR ), $length - 4 - $n );
+		return array( json_decode( substr( $body, 4, $n ), true, 10, JSON_THROW_ON_ERROR ), $length - 4 - $n, substr( $body, 4 + $n ) );
 	}
 
 	public static function file( string $name, int $size, int $offset, string $data ): string {

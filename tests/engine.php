@@ -53,7 +53,11 @@ fails( fn() => $engine->start( $items ), 'existing' );
 fails( fn() => $engine->command( 'discard', 'other' ), 'stale' );
 fails( fn() => $engine->download( $id, fn() => false ), 'stale' );
 $s = $engine->command( 'tick', $id );
-check( 'scan' === $s['phase'], 'paged walk' );
+check( 'scan' === $s['phase'] && 1 === $s['revision'], 'paged walk' );
+foreach ( array( 'tick', 'pause', 'discard' ) as $command ) {
+	fails( fn() => $engine->command( $command, $id, 0 ), 'stale' );
+}
+check( $engine->command( 'status' ) === $s, 'stale commands leave progress intact' );
 file_put_contents( "$dir/inventory", "discard me\n", FILE_APPEND );
 for ( $i = 0; $i < 100 && $s['bytes'] < 1000000; ++$i ) {
 	$s = $engine->command( 'tick', $id );
@@ -83,6 +87,14 @@ $id = $engine->start( $one )['id'];
 $engine->command( 'tick', $id );
 file_put_contents( "$site/theme/file-1", 'changed length' );
 check( $engine->command( 'tick', $id )['error'] === 'source_changed', 'mutation' );
+$engine->command( 'discard', $id );
+$id = $engine->start( $one )['id'];
+$engine->command( 'tick', $id );
+$engine->command( 'tick', $id );
+$stamp = filemtime( "$site/theme/file-1" );
+file_put_contents( "$site/theme/file-1", 'CHANGED LENGTH' );
+touch( "$site/theme/file-1", $stamp );
+check( $engine->command( 'tick', $id )['error'] === 'source_changed', 'content changed with stable size and mtime' );
 $engine->command( 'discard', $id );
 $id = $engine->start( $one )['id'];
 $engine->command( 'tick', $id );

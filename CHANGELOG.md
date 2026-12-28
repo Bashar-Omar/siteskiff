@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-alpha.1 • 2026-12-28
+
+- Fixed false source changes across virtual workers and rejected stale progress updates. Added directory replay checks and source-to-frame verification.
+- Added a folder picker, local attachment audit, cleanup via WP-Cron and live phase announcements.
+- Added selected InnoDB tables via admin and WP-CLI, SSDB1 validation and a disposable MariaDB integration suite.
+- Database exports run in one session, separately from file snapshots. Encryption and site restore remain open.
+
 ## 0.2.0-alpha.1 • 2026-12-28
 
 - Added a private checkpointed file inventory, per-frame checks and authenticated range downloads.
