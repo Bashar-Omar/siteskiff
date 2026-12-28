@@ -1,32 +1,39 @@
 # SiteSkiff
 
-Local-first component exports for WordPress. This repository is an experimental starting point for resumable migration and verified recovery.
+[![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-## Available in 0.1.0-alpha.1
+**0.2.0-alpha.1 · local file snapshots for single-site WordPress**
 
-On a disposable single-site install, add the siteskiff directory to wp-content/plugins, activate SiteSkiff and open Tools → SiteSkiff. Select listed plugin and theme folders. Download the ZIP and run the local integrity checker.
+Choose plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
-```sh
-python3 tools/verify_components.py siteskiff-components.zip
-python3 tools/test_verifier.py
-```
+> Experimental. Use a disposable site with synthetic data. No database, site restore, encryption, cloud destination or server-to-server transfer yet. Keep an independent tested backup. Files may contain secrets.
 
-The checker reads without extracting. It detects changes relative to the enclosed manifest. It cannot establish origin or detect a forged manifest. Only inspect trusted lab exports.
+[Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
-## Limits
+## Install
 
-Requires PHP 8.2+, ZipArchive, WordPress 6.6+ target and a writable system temporary directory outside known web roots. Requires single-site administrators with manage_options, install_plugins and install_themes. Tested in WordPress Playground 7.2, PHP 8.3. Use only synthetic data on isolated sites.
-
-This synchronous lab export accepts up to 24 MiB in total, 8 MiB per file and 12,000 files. Some server configurations may run out of resources sooner. Hidden paths, links and certain sensitive extensions are skipped. Plugin folders can contain credentials or unrelated files. Protect the archive. Temporary cleanup runs at shutdown and cannot be guaranteed after a hard kill. Do not assume all contents are included or safe to redistribute.
-
-The delivered ZIP is a collection of files. It is not an installable WordPress package or a full recovery image. Database, uploads, scheduled backups, remote storage, restore and migration are roadmap work. Keep an independent tested backup.
-
-## Development
-
-Build the lab release from the repository root using the command below. Inspect the ZIP before distribution.
+From the repository root, build the plugin archive, then upload **siteskiff.zip** in Plugins → Add Plugin → Upload Plugin. Alternatively, copy the inner siteskiff directory into wp-content/plugins. The repository archive includes tools and documentation and is not the installation ZIP.
 
 ```sh
-python3 -m zipfile -c siteskiff-lab.zip siteskiff
+python3 -m zipfile -c siteskiff.zip siteskiff
 ```
 
-No telemetry, accounts or paid components. GPL-2.0-or-later. This starting version was prepared with AI assistance. Manual review remains required before production use.
+Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
+
+## Read a snapshot
+
+Download the verified snapshot, keep it private and run these commands from the repository root with Python 3.10+ and a trusted file. No external Python packages are required.
+
+```sh
+python3 tools/snapshot.py backup.ssk
+python3 tools/snapshot.py backup.ssk --list
+python3 tools/snapshot.py backup.ssk --zip recovered.zip
+```
+
+The reader checks structure and frame integrity. It cannot establish who created an archive. It never extracts code into a running installation. The converted ZIP contains component files, not a bootable site.
+
+## Requirements and scope
+
+Target WordPress 6.6+, 64-bit PHP 8.2+, single-site admin with manage_options, install_plugins and install_themes. Snapshots require stable local file identities, private writable storage outside the web root, file locking and atomic renames. ZipArchive is needed for Quick ZIP only. See [tested combinations](docs/usage.md#tested-combinations).
+
+No account, subscription, telemetry or hosted service. GPL-2.0-or-later. Built with AI assistance and open to independent review.

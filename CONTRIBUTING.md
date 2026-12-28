@@ -1,3 +1,18 @@
 # Contributing
 
 One reviewed change per behavior. Describe the user case, failure mode, accepted trade-off, tests, affected formats and recovery plan. Include synthetic fixtures only. Disclose substantial AI help and verify licenses. Use a feature branch and a pull request. Credit actual co-authors with their consent. Keep screenshots anonymous. Run python3 tools/test_verifier.py and smoke-test a ZIP in a disposable WordPress install. For security issues follow SECURITY.md.
+
+## Local checks
+
+Use a clean checkout with PHP 8.2+ on 64-bit Linux, Python 3.10+ and Node.js. The fixture writes about 50 MiB plus transient test files. The PHP test refuses to overwrite an existing fixture.ssk.
+
+```sh
+find siteskiff tests -name '*.php' -print0 | xargs -0 -n1 php -l
+node --check siteskiff/jobs.js
+php tests/catalog.php
+php -d memory_limit=32M tests/engine.php fixture.ssk
+python3 tools/test_snapshot.py
+python3 tools/test_verifier.py
+```
+
+Remove the generated synthetic fixture after the test. No site credentials are needed. Report PHP version, memory limit and storage type when a capture test fails. Keep the main branch releasable and remove merged short-lived branches. A change to the binary format requires reader and writer tests in the same PR.
