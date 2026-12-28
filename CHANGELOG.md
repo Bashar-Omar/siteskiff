@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0-alpha.1 • 2026-12-28
+
+- Added a private network replica workflow with explicit per-site domain mapping, fresh CLI configuration and restricted target credentials.
+- Added consistent InnoDB reads, streamed writes, file and schema checks, signed receipts and a disposable MariaDB regression fixture.
+
 ## 0.10.0-alpha.1 • 2026-12-28
 
 - Added private content bundles, explicit user and destination maps, append-only draft imports, masking, subsite extraction and network-only content transfers. Full network cloning remains open.

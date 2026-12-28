@@ -5,12 +5,13 @@ defined( 'ABSPATH' ) || exit;
 
 final class Command {
 	public static function register(): void {
-		foreach ( array( 'content', 'orders', 'elementor' ) as $name ) {
+		foreach ( array( 'replica', 'content', 'orders', 'elementor' ) as $name ) {
 			\WP_CLI::add_command( 'siteskiff ' . $name, static function ( $args, $options ) use ( $name ) {
 				try {
 					PrivateFile::authorize();
 					PrivateFile::check( 1 === count( $args ) );
 					$result = match ( $name ) {
+						'replica' => Replica::run( $args[0], $options ),
 						'content' => self::content( $args[0], $options ),
 						'orders' => Commerce::run( $args[0], $options ),
 						'elementor' => self::elementor( $args[0], $options ),

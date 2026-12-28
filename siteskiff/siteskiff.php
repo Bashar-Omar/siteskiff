@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.10.0-alpha.1
+ * Version: 0.11.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -30,7 +30,8 @@ if ( isset( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ) && 'production' !== wp_get_envi
 
 // Keep network installs CLI-only. Never enable the single-site restore engine on a network.
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	foreach ( array( 'PrivateFile', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $unit ) {
+	require_once __DIR__ . '/src/Import/Rewrite.php';
+	foreach ( array( 'PrivateFile', 'ReplicaMap', 'ReplicaFiles', 'ReplicaStore', 'Replica', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $unit ) {
 		require_once __DIR__ . '/src/Lab/' . $unit . '.php';
 	}
 	Lab\Command::register();

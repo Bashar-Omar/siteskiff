@@ -19,14 +19,14 @@ final class Admin {
 			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
 			add_action( 'load-' . $hook, static function () {
 				$entry = dirname( __DIR__ ) . '/siteskiff.php';
-				wp_enqueue_script( 'siteskiff-import', plugins_url( 'import.js', $entry ), array(), '0.10.0', true );
+				wp_enqueue_script( 'siteskiff-import', plugins_url( 'import.js', $entry ), array(), '0.11.0', true );
 				if ( Language::arabic() ) {
 					wp_add_inline_script( 'siteskiff-import', 'window.SiteSkiffStrings = ' . wp_json_encode( Language::strings(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 				}
-				wp_enqueue_script( 'siteskiff-peer', plugins_url( 'peer.js', $entry ), array(), '0.10.0', true );
-				wp_enqueue_script( 'siteskiff-cloud', plugins_url( 'cloud.js', $entry ), array(), '0.10.0', true );
-				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.10.0' );
-				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.10.0', true );
+				wp_enqueue_script( 'siteskiff-peer', plugins_url( 'peer.js', $entry ), array(), '0.11.0', true );
+				wp_enqueue_script( 'siteskiff-cloud', plugins_url( 'cloud.js', $entry ), array(), '0.11.0', true );
+				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.11.0' );
+				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.11.0', true );
 			} );
 		}
 	}

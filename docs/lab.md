@@ -45,7 +45,7 @@ wp siteskiff content export --whole-network --masked --file=/private/skiff/netwo
 
 For extraction, use source blog 2 as the mapping key. The target can be a single installation or a mapped site on another test network. Authors are shared network identities mapped explicitly to existing members of the target site. Uploads are resolved inside each switched blog and written through the destination upload API.
 
-The whole-network option gathers eligible content from up to 50 active sites of the current network. Use a network destination, an explicit distinct home per source blog and member accounts valid for each affected target. Prepare the target sites separately. The command checks for duplicate mappings. It copies the supported content graph as drafts only. **SS-098 remains partial.** It does not provision or clone a complete network, replicate its global tables, switch DNS, transfer network settings or install themes and plugins.
+The whole-network option gathers eligible content from up to 50 active sites of the current network. Use a network destination, an explicit distinct home per source blog and member accounts valid for each affected target. Prepare the target sites separately. The command checks for duplicate mappings. It copies the supported content graph as drafts only. For full supported network replication use the separate [replica command](replica.md). The content command does not provision or clone a complete network, replicate its global tables, switch DNS, transfer network settings or install themes and plugins.
 
 ## Compare a WooCommerce rehearsal
 

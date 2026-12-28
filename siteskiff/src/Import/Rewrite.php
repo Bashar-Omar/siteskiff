@@ -18,6 +18,14 @@ final class Rewrite {
 			$to = self::url( $target[ $key ] );
 			$this->map[ $from ] = $to;
 		}
+		foreach ( $source['aliases'] ?? array() as $from => $to ) {
+			$from = self::url( $from );
+			$to = self::url( $to );
+			if ( isset( $this->map[ $from ] ) && $this->map[ $from ] !== $to ) {
+				throw new \RuntimeException( 'ambiguous_url' );
+			}
+			$this->map[ $from ] = $to;
+		}
 		uksort( $this->map, static fn( $a, $b ) => strlen( $b ) <=> strlen( $a ) );
 	}
 

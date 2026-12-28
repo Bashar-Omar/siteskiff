@@ -55,3 +55,6 @@ jobs:
       - run: php tests/restore.php
         env:
           SSK_TEST_PASSWORD: siteskiff-fixture
+      - run: php tests/replica.php
+        env:
+          SSK_TEST_PASSWORD: siteskiff-fixture
