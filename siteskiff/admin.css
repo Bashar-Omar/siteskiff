@@ -18,3 +18,19 @@
 .ss-lab button:hover{background:#12483e}
 .ss-lab button:focus-visible{outline:3px solid #305fed;outline-offset:4px}
 @media(max-width:600px){.ss-lab{padding:0;margin-inline-end:10px}.ss-lab section,.ss-lab footer,.ss-lab header{padding:18px}.ss-lab button{width:100%}}
+.ss-lab [hidden]{display:none!important}
+.ss-lab .ss-rail{background:#f5faf7;padding:20px 32px}
+.ss-lab details{margin-block:8px}
+.ss-lab summary{cursor:pointer;font-weight:600}
+.ss-lab progress{display:block;width:100%;height:18px;accent-color:#12745b;margin:10px 0}
+.ss-lab pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.ss-lab .ss-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:8px}
+.ss-lab #ss-alert{color:#94351b;font-weight:600}
+.ss-lab button:disabled{opacity:.55;cursor:default}
+.ss-lab #ss-discard,.ss-lab #ss-quick,.ss-lab #ss-report{background:#e4eee8;color:#1b4d40}
+.ss-lab #ss-discard{color:#8a311e}
+.ss-lab #ss-download{background:#155c4d;border-radius:10px;padding:12px 22px;color:white;text-decoration:none}
+.ss-lab fieldset{max-height:440px;overflow:auto;padding-inline:3px}
+.ss-lab #ss-filter{width:100%}
+.ss-lab #ss-filter label{display:block;padding:8px;background:white}
+.ss-lab #ss-filter input{display:block;max-width:145px}

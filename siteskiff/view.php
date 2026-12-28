@@ -1,34 +1,69 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="wrap ss-lab">
-<h1><span>◩</span> SiteSkiff <small>ALPHA 01</small></h1>
+<div class="wrap ss-lab" id="ss" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_job' ) ); ?>" data-ready="<?php echo esc_attr( $doctor['storage'] || ! empty( $doctor['busy'] ) ? '1' : '0' ); ?>">
+<h1><span>◩</span> SiteSkiff <small>ALPHA 02</small></h1>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="siteskiff_export">
 	<?php wp_nonce_field( 'siteskiff_export' ); ?>
 	<header>
-		<b><?php esc_html_e( 'LOCAL EXPORT', 'siteskiff' ); ?></b>
-		<h2><?php esc_html_e( 'Take the files you need.', 'siteskiff' ); ?></h2>
-		<p><?php esc_html_e( 'Download selected folders in one ZIP with a SHA-256 inventory. No database, media library or restore.', 'siteskiff' ); ?></p>
+		<b>LOCAL FILES</b>
+		<h2><?php esc_html_e( 'Choose what to keep.', 'siteskiff' ); ?></h2>
+		<p><?php esc_html_e( 'Save selected components and local media. The database and site restore are not included. Keep exports private.', 'siteskiff' ); ?></p>
 	</header>
-	<section>
-	<?php foreach ( array( 'plugins' => __( 'Plugins', 'siteskiff' ), 'themes' => __( 'Themes', 'siteskiff' ) ) as $type => $title ) : ?>
+	<div class="ss-rail">
+		<details><summary><?php esc_html_e( 'Server check', 'siteskiff' ); ?></summary>
+		<p><?php echo esc_html( sprintf( 'PHP %s · memory %s · ZIP %s · compression %s · private storage %s · free %s', $doctor['php'], $doctor['memory'], $doctor['zip'] ? 'yes' : 'no', $doctor['zlib'] ? 'yes' : 'no', $doctor['storage'] ? 'ready' : 'unavailable or busy', null === $doctor['free'] ? 'unknown' : size_format( $doctor['free'] ) ) ); ?></p>
+		<button type="button" id="ss-report">Download redacted report</button>
+		<script type="application/json" id="ss-info"><?php echo wp_json_encode( $doctor, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script></details>
+		<div id="ss-job" hidden>
+			<strong id="ss-phase" role="status" aria-live="polite"></strong>
+			<progress id="ss-progress" aria-label="Current phase"></progress>
+			<p id="ss-count"></p>
+			<details id="ss-skips"><summary>Exclusions</summary><pre></pre></details>
+			<div class="ss-actions">
+				<button type="button" id="ss-pause">Pause</button>
+				<button type="button" id="ss-resume">Continue</button>
+				<a id="ss-download" hidden>Download .ssk</a>
+				<button type="button" id="ss-discard">Discard</button>
+			</div>
+		</div>
+		<p id="ss-alert" role="alert"></p>
+		<?php if ( ! $doctor['storage'] && empty( $doctor['busy'] ) ) : ?>
+			<p>Resumable snapshots require 64-bit PHP and private storage with file locks outside the web root. Check SITESKIFF_STORAGE_DIR.</p>
+		<?php endif; ?>
+	</div>
+	<section id="ss-select">
+	<?php foreach ( array( 'plugins' => __( 'Plugins', 'siteskiff' ), 'themes' => __( 'Themes', 'siteskiff' ), 'uploads' => __( 'Media by month', 'siteskiff' ) ) as $type => $title ) : ?>
 		<fieldset><legend><?php echo esc_html( $title ); ?></legend>
+		<?php if ( 'uploads' === $type ) : ?>
+			<small>Local YYYY/MM folders only. Offloaded, missing or ungrouped media may be absent.</small>
+		<?php endif; ?>
 		<?php foreach ( $items as $key => $item ) : ?>
 			<?php if ( $type === $item['type'] ) : ?>
-			<label><input type="checkbox" name="components[]" value="<?php echo esc_attr( $key ); ?>"><span><?php echo esc_html( $item['label'] ); ?><small><?php echo esc_html( $key ); ?></small></span></label>
+			<label><input type="checkbox" data-parent="<?php echo esc_attr( $item['parent'] ?? '' ); ?>" name="components[]" value="<?php echo esc_attr( $key ); ?>"><span><?php echo esc_html( $item['label'] ); ?><small><?php echo esc_html( $key ); ?></small></span></label>
 			<?php endif; ?>
 		<?php endforeach; ?>
 		</fieldset>
 	<?php endforeach; ?>
 	</section>
-	<footer>
-	<p><?php esc_html_e( 'Lab limits • 24 MiB total, 8 MiB per file, 12,000 files. Hidden files, links and certain sensitive formats are skipped. Source code may contain secrets. Keep the ZIP private.', 'siteskiff' ); ?></p>
-	<?php if ( ! $ready ) : ?>
-		<strong><?php esc_html_e( 'Requires ZipArchive and a writable PHP temporary directory outside the web root.', 'siteskiff' ); ?></strong>
-	<?php else : ?>
-		<button type="submit"><?php esc_html_e( 'Download ZIP', 'siteskiff' ); ?> ↓</button>
+	<footer id="ss-create">
+	<details id="ss-filter"><summary>Filter snapshot files</summary>
+	<div class="ss-actions">
+	<label>Extensions<input id="ss-extensions" placeholder="jpg, png, webp" maxlength="256"></label>
+	<label>Modified since (UTC)<input id="ss-since" type="date"></label>
+	<label>Min KiB<input id="ss-minimum" type="number" min="0"></label>
+	<label>Max KiB<input id="ss-maximum" type="number" min="0"></label>
+	</div></details>
+	<p id="ss-parent" role="status"></p><button hidden id="ss-add" type="button">Include parent themes</button>
+	<p>Use a resumable .ssk for large files. Keep this tab open to process or return within 24 hours to continue. Convert to ZIP on your computer with the repository reader. Hidden paths, links, caches and some archive or sensitive formats are excluded.</p>
+	<div class="ss-actions">
+	<button type="button" id="ss-start" disabled>Create snapshot</button>
+	<?php if ( $ready ) : ?>
+	<button type="submit" id="ss-quick">Quick ZIP ↓</button>
 	<?php endif; ?>
+	</div>
+	<small>Quick ZIP is for plugins and themes only. 24 MiB total, 8 MiB per file, 12,000 files.</small>
 	</footer>
 </form>
 </div>

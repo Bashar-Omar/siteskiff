@@ -12,3 +12,7 @@ jobs:
       - run: find siteskiff -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: python3 tools/test_verifier.py
       - run: python3 -m zipfile -c siteskiff-lab.zip siteskiff && python3 -m zipfile -t siteskiff-lab.zip
+      - run: node --check siteskiff/jobs.js
+      - run: php tests/catalog.php
+      - run: php -d memory_limit=32M tests/engine.php fixture.ssk
+      - run: python3 tools/test_snapshot.py

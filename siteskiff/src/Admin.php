@@ -3,7 +3,7 @@ namespace SiteSkiff;
 defined( 'ABSPATH' ) || exit;
 
 final class Admin {
-	public function __construct( private Catalog $catalog, private Archive $archive ) {}
+	public function __construct( private Catalog $catalog, private Archive $archive, private JobController $jobs ) {}
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
@@ -11,14 +11,16 @@ final class Admin {
 	}
 
 	private function allowed(): bool {
-		return current_user_can( 'manage_options' ) && current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' );
+		return JobController::allowed();
 	}
 
 	public function menu(): void {
 		if ( $this->allowed() ) {
 			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
 			add_action( 'load-' . $hook, static function () {
-				wp_enqueue_style( 'siteskiff', plugins_url( '../admin.css', __FILE__ ), array(), '0.1.0' );
+				$entry = dirname( __DIR__ ) . '/siteskiff.php';
+				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.2.0' );
+				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.2.0', true );
 			} );
 		}
 	}
@@ -27,7 +29,15 @@ final class Admin {
 		if ( ! $this->allowed() ) {
 			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
 		}
-		$items = $this->catalog->items();
+		$items = $this->catalog->items( true );
+		$doctor = $this->jobs->doctor();
+		if ( $doctor['storage'] ) {
+			try {
+				$this->jobs->engine()->expire( DAY_IN_SECONDS );
+			} catch ( \Throwable $e ) {
+				// An active worker may hold the lock. The UI retries on the next visit.
+			}
+		}
 		$ready = (bool) $this->archive->temp_root();
 		require dirname( __DIR__ ) . '/view.php';
 	}

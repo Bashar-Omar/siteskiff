@@ -1,0 +1,158 @@
+<?php
+namespace SiteSkiff;
+defined( 'ABSPATH' ) || exit;
+
+final class JobController {
+	public function __construct( private Catalog $catalog ) {}
+
+	public static function allowed(): bool {
+		return ! is_multisite() && current_user_can( 'manage_options' ) && current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' );
+	}
+
+	private function vault(): Vault {
+		$base = defined( 'SITESKIFF_STORAGE_DIR' ) ? SITESKIFF_STORAGE_DIR : sys_get_temp_dir();
+		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . get_current_user_id(), wp_salt( 'auth' ) );
+		$uploads = wp_get_upload_dir();
+		return new Vault( $base, $key, array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, $uploads['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) );
+	}
+
+	public function engine(): Engine {
+		return new Engine( $this->vault(), new Inventory() );
+	}
+
+	public function doctor(): array {
+		$info = array(
+			'php' => PHP_VERSION, 'memory' => ini_get( 'memory_limit' ), 'zip' => class_exists( 'ZipArchive' ),
+			'zlib' => function_exists( 'gzdeflate' ), 'storage' => false, 'free' => null,
+		);
+		try {
+			$vault = $this->vault();
+			$path = $vault->directory();
+			$vault->locked( static function ( $dir ) {
+				$tmp = $dir . '/probe';
+				$f = Vault::open( $tmp, 'w+b' );
+				try {
+					Vault::write( $f, 'ok' );
+					Vault::sync( $f );
+					rewind( $f );
+					if ( 'ok' !== fread( $f, 2 ) ) {
+						throw new \RuntimeException( 'io' );
+					}
+				} finally {
+					fclose( $f );
+					unlink( $tmp );
+				}
+			} );
+			$info['storage'] = PHP_INT_SIZE >= 8;
+			$free = function_exists( 'disk_free_space' ) ? @disk_free_space( $path ) : false;
+			$info['free'] = false === $free ? null : (int) $free;
+		} catch ( \Throwable $e ) {
+			$info['busy'] = 'busy' === $e->getMessage();
+		}
+		return $info;
+	}
+
+	public function ajax(): void {
+		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! self::allowed() || ! check_ajax_referer( 'siteskiff_job', 'token', false ) ) {
+			wp_send_json_error( 'denied', 403 );
+		}
+		$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
+		$id = sanitize_key( wp_unslash( $_POST['job'] ?? '' ) );
+		try {
+			$engine = $this->engine();
+			if ( 'start' === $command ) {
+				$keys = json_decode( wp_unslash( (string) ( $_POST['keys'] ?? '[]' ) ), true, 4, JSON_THROW_ON_ERROR );
+				if ( ! is_array( $keys ) || ! array_is_list( $keys ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$filter = json_decode( wp_unslash( (string) ( $_POST['filter'] ?? '{}' ) ), true, 3, JSON_THROW_ON_ERROR );
+				if ( ! is_array( $filter ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$job = $engine->start( $this->catalog->select( $keys, true ), $filter );
+			} else {
+				$job = $engine->command( $command, $id );
+			}
+			if ( 'ready' === $job['phase'] ) {
+				$job['url'] = add_query_arg(
+					array( 'action' => 'siteskiff_stream', 'job' => $job['id'], '_wpnonce' => wp_create_nonce( 'siteskiff_download_' . $job['id'] ) ),
+					admin_url( 'admin-post.php' )
+				);
+			}
+			wp_send_json_success( $job );
+		} catch ( \InvalidArgumentException | \JsonException $e ) {
+			wp_send_json_error( 'selection', 400 );
+		} catch ( \Throwable $e ) {
+			$code = in_array( $e->getMessage(), array( 'storage', 'existing', 'busy', 'stale', 'io', 'invalid_state' ), true ) ? $e->getMessage() : 'io';
+			wp_send_json_error( $code, in_array( $code, array( 'busy', 'existing', 'stale' ), true ) ? 409 : 500 );
+		}
+	}
+
+	public static function range( string $input, int $size ): ?array {
+		if ( '' === $input ) {
+			return array( 0, $size - 1 );
+		}
+		if ( ! preg_match( '/^bytes=(\d*)-(\d*)$/D', $input, $m ) || ( '' === $m[1] && '' === $m[2] ) ) {
+			return null;
+		}
+		$start = '' === $m[1] ? max( 0, $size - (int) $m[2] ) : (int) $m[1];
+		$end = '' === $m[2] || '' === $m[1] ? $size - 1 : min( $size - 1, (int) $m[2] );
+		return $start > $end ? null : array( $start, $end );
+	}
+
+	public function stream(): void {
+		$id = sanitize_key( wp_unslash( $_GET['job'] ?? '' ) );
+		if ( ! self::allowed() || ! in_array( $_SERVER['REQUEST_METHOD'], array( 'GET', 'HEAD' ), true ) ) {
+			wp_die( 'Denied', '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'siteskiff_download_' . $id );
+		try {
+			$this->engine()->download( $id, static function ( $fp, $length ) use ( $id ) {
+				$etag = '"' . $id . '"';
+				$range = trim( $_SERVER['HTTP_RANGE'] ?? '' );
+				if ( ( $_SERVER['HTTP_IF_RANGE'] ?? $etag ) !== $etag ) {
+					$range = '';
+				}
+				$bounds = self::range( $range, $length );
+				nocache_headers();
+				header( 'Accept-Ranges: bytes' );
+				header( 'ETag: ' . $etag );
+				header( 'X-Content-Type-Options: nosniff' );
+				if ( null === $bounds ) {
+					status_header( 416 );
+					header( 'Content-Range: bytes */' . $length );
+					return;
+				}
+				[ $start, $end ] = $bounds;
+				if ( 0 !== fseek( $fp, $start ) ) {
+					throw new \RuntimeException( 'io' );
+				}
+				if ( '' !== $range ) {
+					status_header( 206 );
+					header( "Content-Range: bytes $start-$end/$length" );
+				}
+				$left = $end - $start + 1;
+				header( 'Content-Length: ' . $left );
+				header( 'Content-Type: application/octet-stream' );
+				header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . '.ssk"' );
+				if ( 'HEAD' === $_SERVER['REQUEST_METHOD'] ) {
+					return;
+				}
+				while ( $left && ! connection_aborted() ) {
+					$data = fread( $fp, min( $left, 262144 ) );
+					if ( false === $data || '' === $data ) {
+						break;
+					}
+					echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary download.
+					$left -= strlen( $data );
+					flush();
+				}
+			} );
+		} catch ( \Throwable $e ) {
+			if ( ! headers_sent() ) {
+				status_header( 'busy' === $e->getMessage() ? 409 : 404 );
+			}
+		}
+		exit;
+	}
+}
