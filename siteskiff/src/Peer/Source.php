@@ -12,7 +12,7 @@ final class Source {
 	) {}
 
 	private function package( array $s, ?int $part = null ): array {
-		return ( $this->packages )( $s['owner'] )->locked( static function ( $dir, $job ) use ( $s, $part ) {
+		return ( $this->packages )( $s['owner'] )->reading( static function ( $dir, $job ) use ( $s, $part ) {
 			Session::check( ! empty( $job['portable'] ) && 'ready' === $job['phase'] && $job['id'] === $s['package'], 'package' );
 			$path = $dir . '/site.ssk.zip';
 			$fp = Vault::open( $path, 'rb' );
@@ -70,8 +70,11 @@ final class Source {
 
 	public function serve( array $input ): array {
 		$token = Session::key( $input['session'] ?? null );
-		return $this->session->locked( function ( $dir, $prior ) use ( $input, $token ) {
-			$s = Session::current( $dir, $prior );
+		// Parallel chunks share both locks. Expiry is checked without writing until an exclusive operation.
+		$read = 'read' === ( $input['verb'] ?? null );
+		$operation = function ( $dir, $prior ) use ( $input, $token, $read ) {
+			$s = $read ? $prior : Session::current( $dir, $prior );
+			Session::check( ! $read || ( $s && $s['expires'] > time() ) );
 			Session::check( $s && ! isset( $s['closed'] ) && $s['from'] === $this->site && $s['to'] === ( $input['to'] ?? null ) );
 			$hash = hash( 'sha256', $token );
 			$verb = $input['verb'] ?? '';
@@ -99,6 +102,7 @@ final class Source {
 			$n = filter_var( $input['part'] ?? null, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 0, 'max_range' => 65535 ) ) );
 			Session::check( 'read' === $verb && false !== $n );
 			return $this->package( $s, $n );
-		} );
+		};
+		return $read ? $this->session->reading( $operation ) : $this->session->locked( $operation );
 	}
 }

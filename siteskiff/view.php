@@ -23,6 +23,7 @@ $arabic = \SiteSkiff\Language::arabic();
 <?php require __DIR__ . '/peer-view.php'; ?>
 <?php require __DIR__ . '/cloud-view.php'; ?>
 <?php do_action( 'siteskiff_history_view' ); ?>
+<?php do_action( 'siteskiff_replica_panel' ); ?>
 <form id="ss-files" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="siteskiff_export">
 	<?php wp_nonce_field( 'siteskiff_export' ); ?>

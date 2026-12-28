@@ -71,6 +71,15 @@ denied( fn() => $source->manage( 5, 'approve', array( 'fingerprint' => 'differen
 denied( fn() => $source->manage( 7, 'approve', $s ) );
 denied( fn() => $receiver()->run( 'pull', $s ), 'pending' );
 $source->manage( 5, 'approve', $s );
+// Hold both reader locks while another request fetches bytes. Revocation and writes must wait.
+$vault( 'grant' )->reading( function () use ( $source, $s, $read, $out ) {
+	$out->reading( function () use ( $source, $s, $read, $out ) {
+		verify( 0 === $source->serve( $read )['part'] );
+		denied( fn() => $source->manage( 5, 'revoke', $s ), 'busy' );
+		denied( fn() => $out->locked( fn() => false ), 'busy' );
+	} );
+} );
+$out->locked( fn() => denied( fn() => $source->serve( $read ), 'busy' ) );
 $active = false;
 denied( fn() => $source->serve( $read ) );
 $active = true;
@@ -96,4 +105,10 @@ verify( 'revoked' === $source->manage( 5, 'status' )['phase'] );
 $issue();
 $vault( 'grant' )->locked( fn( $dir, $prior ) => Vault::checkpoint( $dir, array( 'expires' => time() - 1 ) + $prior ) );
 verify( 'expired' === $source->manage( 5, 'status' )['phase'] );
-echo "Transfer, authorization, corruption, resume, isolation and expiry passed.\n";
+$issue();
+$now = time();
+$vault( 'grant' )->locked( fn( $dir, $prior ) => Vault::checkpoint( $dir, array(
+	'phase' => 'approved', 'grant' => hash( 'sha256', $claim['session'] ), 'expires' => $now - 1,
+) + $prior ) );
+denied( fn() => $source->serve( $read ) );
+echo "Transfer, concurrent readers, authorization, corruption, resume, isolation and expiry passed.\n";

@@ -26,6 +26,7 @@ final class ReplicaMap {
 			PrivateFile::check( isset( $targets[ $id ] ) && is_string( $targets[ $id ] ), 'missing_site' );
 			$target = rtrim( $targets[ $id ], '/' );
 			$route = self::destination( $target );
+			PrivateFile::check( $id !== $main || '/' === $route['path'], 'main_root' );
 			$key = strtolower( $route['domain'] . $route['path'] );
 			PrivateFile::check( ! isset( $seen[ $key ] ), 'duplicate_route' );
 			$seen[ $key ] = true;

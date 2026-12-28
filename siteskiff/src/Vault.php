@@ -35,10 +35,19 @@ final class Vault {
 	}
 
 	public function locked( callable $action ): mixed {
+		return $this->withLock( LOCK_EX, $action );
+	}
+
+	/** Only immutable state or artifact reads. Never checkpoint, clean or expire inside this callback. */
+	public function reading( callable $action ): mixed {
+		return $this->withLock( LOCK_SH, $action );
+	}
+
+	private function withLock( int $mode, callable $action ): mixed {
 		$dir = $this->directory();
 		$lock = self::open( $dir . '/lock', 'c+b' );
 		try {
-			if ( ! flock( $lock, LOCK_EX | LOCK_NB ) ) {
+			if ( ! flock( $lock, $mode | LOCK_NB ) ) {
 				throw new \RuntimeException( 'busy' );
 			}
 			$state = null;

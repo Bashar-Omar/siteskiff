@@ -3,6 +3,8 @@
 ## 0.12.0-alpha.1 • 2026-12-28
 
 - Added private single-site replicas, signed checkpoints, verified file reuse, bounded table batches and a per-site boot health report.
+- Added a bilingual, browser-only map builder in WordPress and shared file locks for concurrent peer reads.
+- Bounded CI jobs and closed the fixture database connections before removing disposable schemas.
 
 ## 0.11.0-alpha.1 • 2026-12-28
 

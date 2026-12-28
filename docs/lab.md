@@ -36,7 +36,7 @@ Add --masked to export. The exporter emits generated titles, body text, term lab
 
 ### Multisite
 
-Network-activate the plugin on the disposable fixture. The dashboard, regular snapshot engine and regular restore commands remain single-site. Run from the network main site as a super administrator.
+Network-activate the plugin on the disposable fixture. The standard dashboard, snapshot engine and regular restore commands remain single-site. A read-only map builder is available under Network Admin → Settings → SiteSkiff. Run from the network main site as a super administrator.
 
 ~~~sh
 wp siteskiff content export --source-site=2 --file=/private/skiff/blog2.json --user=NETWORK_ADMIN

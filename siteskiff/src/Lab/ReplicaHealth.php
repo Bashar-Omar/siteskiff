@@ -57,7 +57,7 @@ final class ReplicaHealth {
 				$last = (int) $attachment;
 				++$attachments;
 				$file = get_attached_file( $last, true );
-				$path = $file ? realpath( $file ) : false;
+				$path = $file && ! wp_is_stream( $file ) ? realpath( $file ) : false;
 				if ( ! $root || ! $path || ! str_starts_with( $path, $root . '/' ) || ! is_file( $path ) ) {
 					++$broken;
 				}

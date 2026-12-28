@@ -20,6 +20,7 @@ final class Replica {
 		$path = $options['map'] ?? '';
 		$map = PrivateFile::read( $path );
 		PrivateFile::check( preg_match( '/^[a-z][a-z0-9_-]{2,48}$/D', $map['folder'] ?? '' ) && isset( $map['database'], $map['sites'] ), 'map' );
+		PrivateFile::check( ! array_diff( array_keys( $map ), array( 'database', 'folder', 'sites' ) ) && is_array( $map['sites'] ), 'map_fields' );
 		$dir = dirname( $path ) . '/' . $map['folder'];
 		$stage = $dir . '/pending';
 		$ready = $dir . '/ready';

@@ -28,7 +28,14 @@ if ( isset( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ) && 'production' !== wp_get_envi
 	}, -100 );
 }
 
-// Keep network installs CLI-only. Never enable the single-site restore engine on a network.
+// Only the read-only route planner may run in Network Admin.
+if ( is_admin() && ! wp_doing_ajax() && in_array( wp_get_environment_type(), array( 'local', 'development', 'staging' ), true ) ) {
+	require_once __DIR__ . '/src/Language.php';
+	require_once __DIR__ . '/src/ReplicaPanel.php';
+	ReplicaPanel::register();
+}
+
+// Never enable the single-site restore engine on a network.
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/src/Import/Rewrite.php';
 	foreach ( array( 'PrivateFile', 'ReplicaMap', 'ReplicaFiles', 'ReplicaStore', 'ReplicaJournal', 'ReplicaHealth', 'Replica', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $unit ) {

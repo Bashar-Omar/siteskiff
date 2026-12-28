@@ -12,4 +12,4 @@
 
 Contributions welcome. Start with a small reproducible failure case. Keep real backups, credentials and customer data out of issues and pull requests. Prefer one narrowly scoped branch and one reviewed pull request. Only main is long-lived.
 
-The [compatibility lab](lab.md) adds draft transfers, masking, subsite extraction, store difference reporting, Elementor integration and an Arabic dashboard. The [network replica](replica.md) runs in a private WP-CLI workspace with a separate local database. Public cutover is out of scope. Tests with doubles require independent verification against dedicated provider and extension installations.
+The [compatibility lab](lab.md) adds draft transfers, masking, subsite extraction, store difference reporting, Elementor integration and an Arabic dashboard. The [resumable site and network replica](replica.md) runs in a private WP-CLI workspace with a separate local database. Public cutover is out of scope. Tests with doubles require independent verification against dedicated provider and extension installations.

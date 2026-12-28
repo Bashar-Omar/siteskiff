@@ -1,0 +1,16 @@
+.ss-routes{background:#fff;margin:24px 0;color:#173c35;border:1px solid #d4e2dd;border-radius:18px;max-width:996px;font:15px/1.55 system-ui,sans-serif;overflow:hidden}
+.ss-routes summary{cursor:pointer;padding:22px 26px;background:#f1f8f5;font-weight:700;font-size:18px}
+.ss-routes summary small{display:inline-block;margin-inline-start:10px;color:#235442;border:1px solid #bddacd;border-radius:16px;padding:3px 9px;font:600 12px/1.5 system-ui}
+.ss-routes .ss-routes-body{padding:clamp(14px,3vw,28px);display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ss-routes .ss-routes-body p{margin:0;max-width:75ch;font-size:14px}
+.ss-routes .ss-routes-grid,.ss-routes-list label{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px;align-items:center}
+.ss-routes .ss-routes-list{max-height:340px;overflow:auto;padding:4px}
+.ss-routes .ss-routes-list label{padding:10px 0;border-block-start:1px solid #e3ebe7}
+.ss-routes label,.ss-routes bdi{overflow-wrap:anywhere;min-width:0;font-weight:600}
+.ss-routes .ss-routes-body input{display:block;width:100%;min-width:0;box-sizing:border-box;padding:8px 11px;border-radius:9px;border:1px solid #93aea7;background:white;color:#193831;font:14px/1.6 system-ui}
+.ss-routes .ss-routes-grid input{margin-top:5px}
+.ss-routes .ss-routes-body input[aria-invalid=true]{border-color:#aa3124}
+.ss-routes .ss-routes-body button{justify-self:start;padding:12px 20px;border:0;border-radius:10px;background:#155b4b;color:white;font-weight:600;cursor:pointer}
+.ss-routes button:disabled{opacity:.6;cursor:default}
+.ss-routes :focus-visible{outline:3px solid #237bba;outline-offset:-3px}
+.ss-routes code{white-space:normal;overflow-wrap:anywhere;border-radius:8px;padding:12px;color:#173d35;background:#ecf3ef}
