@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.7.0-alpha.1
+ * Version: 0.8.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -34,10 +34,12 @@ if ( is_multisite() || ( ! is_admin() && ! wp_doing_cron() && ! ( defined( 'WP_C
 register_deactivation_hook( __FILE__, static function () {
 	wp_unschedule_hook( 'siteskiff_expire' );
 	wp_unschedule_hook( 'siteskiff_local_run' );
+	wp_unschedule_hook( 'siteskiff_drive_tick' );
+	wp_unschedule_hook( 'siteskiff_drive_copy' );
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -46,10 +48,16 @@ register_deactivation_hook( __FILE__, static function () {
 		$jobs->cleanup( (int) $user_id );
 	} );
 	$database = new Database\Controller( $jobs );
-	$runner = new Schedule\Runner( $jobs, $database );
+	$drive = new Drive\Controller( $jobs );
+	add_action( Drive\Controller::HOOK, array( $drive, 'cron' ) );
+	add_action( Drive\Controller::COPY, array( $drive, 'retry_copy' ), 10, 4 );
+	$runner = new Schedule\Runner( $jobs, $database, \Closure::fromCallable( array( $drive, 'scheduled' ) ) );
 	add_action( Schedule\Runner::HOOK, array( $runner, 'cron' ), 10, 2 );
 	$transfer = new Peer\Controller( $jobs );
 	if ( is_admin() ) {
+		add_action( 'admin_post_siteskiff_seal', array( new Crypto\Download( $jobs ), 'send' ) );
+		add_action( 'wp_ajax_siteskiff_drive', array( $drive, 'ajax' ) );
+		add_action( 'admin_post_siteskiff_drive_callback', array( $drive, 'callback' ) );
 		add_action( 'wp_ajax_siteskiff_pair', array( $transfer, 'ajax' ) );
 		add_action( 'wp_ajax_siteskiff_peer', array( $transfer, 'peer' ) );
 		add_action( 'wp_ajax_nopriv_siteskiff_peer', array( $transfer, 'peer' ) );

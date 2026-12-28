@@ -7,7 +7,7 @@
 |R2 Portable site capture|Single-site alpha|Combined local package, inventory, offline verification, comparison, recipes and CLI planning available. Large-host testing remains|
 |R3 Restore|Selective CLI lab|Quarantine, preview, tested target recovery point, domain rewrite and failure drills|
 |R4 Direct transfer|[Peer lab](transfer.md)|Expiring read-only pairing, resumable pull and independent destination approval|
-|R5 Scheduling and Drive|Local schedules in alpha|Encrypted remote storage, revocation, quota handling and retention|
+|R5 Scheduling and Drive|[Encrypted Drive adapter](drive.md) with local schedules|Live OAuth, quota, object verification and recovery drills still required. Remote retention remains manual|
 |R6 Advanced workflows|Offline viewer and batch planning available|Incrementals, store and multisite compatibility, opt-in agent tools|
 
 Contributions welcome. Start with a small reproducible failure case. Keep real backups, credentials and customer data out of issues and pull requests. Prefer one narrowly scoped branch and one reviewed pull request. Only main is long-lived.

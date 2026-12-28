@@ -20,6 +20,8 @@ jobs:
       - run: python3 tools/test_portable.py
       - run: php tests/import.php
       - run: php tests/peer.php
+      - run: php tests/drive.php
+      - run: node --check siteskiff/cloud.js
       - run: node --check siteskiff/peer.js
       - run: php tests/schedule.php
       - run: python3 tools/test_batch.py

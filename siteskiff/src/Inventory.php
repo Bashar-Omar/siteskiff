@@ -30,7 +30,7 @@ final class Inventory {
 		if ( str_starts_with( $name, '.' ) || ! preg_match( '//u', $name ) || strpbrk( $name, "\\:" ) || preg_match( '/[<>"|?*\x00-\x1f]|[ .]$|^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\..*)?$/iD', $name ) ) {
 			return 'hidden_or_invalid';
 		}
-		if ( preg_match( '/^(wp-config\.php|error_log|cache|backups?|ai1wm-backups|updraft|siteskiff-.{64})$|\.(sql|bak|pem|key|log|zip|tar|gz|wpress|ssk|ssdb)$/iD', $name ) ) {
+		if ( preg_match( '/^(wp-config\.php|error_log|cache|backups?|ai1wm-backups|updraft|siteskiff-.{64})$|\.(sql|bak|pem|key|log|zip|tar|gz|wpress|ssk|ssdb|ssx)$/iD', $name ) ) {
 			return 'private_or_generated';
 		}
 		return is_file( $path ) || is_dir( $path ) ? null : 'special';

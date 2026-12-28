@@ -18,3 +18,5 @@ python3 tools/viewer.py backup.ssk.zip inventory.html
 ```
 
 The generated HTML has no scripts or network dependencies and carries a restrictive content security policy. It includes paths, hashes, table names and counts. Keep it private. A successful checksum cannot establish who built an archive. Use only exports you trust.
+
+Sealed portable files enter an encrypted phase. See [key handling](drive.md) before unlocking. Direct transfers and remote retrievals also pin the expected whole-object digest and journal received parts. The ordinary ZIP and earlier inbox states remain compatible.

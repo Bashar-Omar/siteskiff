@@ -6,15 +6,20 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 ?>
 <details class="ss-portable ss-inbox" id="ssi" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_import' ) ); ?>">
 	<summary>Import a backup <small>Private inbox</small></summary>
-	<p>Choose a trusted SiteSkiff .ssk.zip. Uploads stay outside the web root. Inspecting a package leaves live content untouched.</p>
+	<p>Choose a trusted SiteSkiff .ssk.zip or encrypted .ssx. Uploads stay outside the web root. Inspecting a package leaves live content untouched.</p>
 	<button type="button" id="ssi-local" hidden></button>
 	<div id="ssi-picker">
-		<label>Portable archive <input type="file" id="ssi-file" accept=".zip"></label>
+		<label>Portable archive <input type="file" id="ssi-file" accept=".zip,.ssx"></label>
 		<button type="button" id="ssi-upload" disabled>Upload</button>
 	</div>
 	<progress id="ssi-progress" aria-label="Upload progress" max="1" hidden></progress>
 	<p id="ssi-status" role="status" aria-live="polite"></p>
-	<div id="ssi-card" hidden>
+	<div id="ssi-unlock" hidden>
+		<p>Only unlock on a trusted HTTPS site. This sends your recovery key to this WordPress server for this request. To keep the key offline, decrypt with tools/ssx.php and upload the recovered ZIP.</p>
+		<label>Recovery key file <input type="file" id="ssi-key" accept=".key"></label>
+		<button type="button" id="ssi-open">Unlock and inspect</button>
+	</div>
+	<div id="ssi-card"  hidden>
 		<div class="ss-columns" id="ssi-preview"></div>
 		<p>Destination accounts, logins and administrator settings stay in place. Existing GUIDs remain unchanged. Estimates include space for staging and rollback. Confirm database storage separately.</p>
 		<details><summary>Rehearse a selective restore</summary>

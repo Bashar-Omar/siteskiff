@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0-alpha.1 • 2026-12-28
+
+- Added SSX1 encrypted downloads, offline key creation and decryption, private inbox unlock and isolated inspection.
+- Added optional user-owned Drive OAuth, encrypted credentials, per-site folders, resumable delivery, quota handling, scheduled copies and retrieval of portable packages.
+- Added simulated provider failure and recovery fixtures. Live Google testing remains open. Exclude .ssx files from future captures and refresh the local package choice after inbox removal.
+
 ## 0.7.0-alpha.1 • 2026-12-28
 
 - Added expiring, package-bound invitations, matching fingerprints, source revocation and server-side parallel pulls into an empty inbox.

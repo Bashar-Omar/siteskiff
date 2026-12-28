@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 /** One administrator-owned inbox, independent of the outbound snapshot slot. */
 final class Inbox {
 	public const CHUNK = 1048576;
-	private const FILES = array( 'receipts.jsonl', 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
+	private const FILES = array( 'unlocked.bin', 'receipts.jsonl', 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
 
 	public function __construct( private Vault $vault, private Inspector $inspector ) {}
 
@@ -37,11 +37,11 @@ final class Inbox {
 
 	public function expire(): bool {
 		return $this->vault->locked( static function ( $dir, $s ) {
-			if ( $s && $s['updated'] < time() - 86400 && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true ) ) {
+			if ( $s && $s['updated'] < time() - 86400 && in_array( $s['phase'], array( 'receiving', 'uploaded', 'encrypted', 'invalid', 'inspected' ), true ) ) {
 				self::remove( $dir );
 				return false;
 			}
-			return $s && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true );
+			return $s && in_array( $s['phase'], array( 'receiving', 'uploaded', 'encrypted', 'invalid', 'inspected' ), true );
 		} );
 	}
 
@@ -75,7 +75,7 @@ final class Inbox {
 				if ( ! $s || ( $input['id'] ?? '' ) !== $s['id'] || (int) ( $input['revision'] ?? -1 ) !== $s['revision'] ) {
 					throw new \RuntimeException( 'stale' );
 				}
-				if ( 'discard' === $command && in_array( $s['phase'], array( 'receiving', 'uploaded', 'invalid', 'inspected' ), true ) ) {
+				if ( 'discard' === $command && in_array( $s['phase'], array( 'receiving', 'uploaded', 'encrypted', 'invalid', 'inspected' ), true ) ) {
 					self::remove( $dir );
 					return self::summary( null );
 				}
@@ -106,7 +106,13 @@ final class Inbox {
 					$s['chain'] = hash( 'sha256', $s['chain'] . $hash );
 					if ( $s['received'] === $s['size'] ) {
 						$s['phase'] = isset( $s['expected'] ) && ! hash_equals( $s['expected'], hash_file( 'sha256', $dir . '/incoming.bin' ) ) ? 'invalid' : 'uploaded';
+						if ( 'uploaded' === $s['phase'] && "SSX1\r\n" === file_get_contents( $dir . '/incoming.bin', false, null, 0, 6 ) ) {
+							$s['phase'] = 'encrypted';
+						}
 					}
+				} elseif ( 'unlock' === $command && 'encrypted' === $s['phase'] ) {
+					$s += \SiteSkiff\Crypto\Unlock::inspect( $this->inspector, $dir, $s['size'], $input['key'], $target );
+					$s['phase'] = 'inspected';
 				} elseif ( 'inspect' === $command && 'uploaded' === $s['phase'] ) {
 					try {
 						Streams::check( filesize( $dir . '/incoming.bin' ) === $s['size'] );

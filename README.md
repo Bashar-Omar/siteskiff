@@ -2,11 +2,11 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.7.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.8.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
-> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encryption and cloud storage are pending. Keep an independent tested backup. Files may contain secrets.
+> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encrypted downloads and an optional Google Drive adapter are available in the lab. Live Google authorization remains unverified. Keep an independent tested backup. Files may contain secrets.
 
 [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
@@ -23,6 +23,8 @@ python3 -m zipfile -c siteskiff.zip siteskiff
 Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
 
 ## Restore and automate
+
+- [Encryption and Drive](docs/drive.md) covers offline recovery keys, sealed downloads, resumable delivery and retrieval.
 
 - [Selective restore lab](docs/restore.md) covers content tables, images, explicit approval, health checks and emergency rollback.
 - [Local schedules and batch planning](docs/automation.md) covers separate file and InnoDB jobs, retention and read-only multi-site planning.
@@ -61,4 +63,4 @@ The reader checks structure and frame integrity. It cannot establish who created
 
 Target WordPress 6.6+, 64-bit PHP 8.2+, single-site admin with manage_options, install_plugins and install_themes. Snapshots require consistent local storage, private writable storage outside the web root, file locking and atomic renames. ZipArchive is required for portable packages and Quick ZIP. Database access also requires the export capability and mysqli. See [tested combinations](docs/usage.md#tested-combinations).
 
-No account, subscription, telemetry or hosted service. GPL-2.0-or-later. Built with AI assistance and open to independent review.
+Local workflows need no external account. Optional Drive delivery uses your Google account and available storage. SiteSkiff has no subscription, telemetry or hosted relay. GPL-2.0-or-later. Built with AI assistance and open to independent review.

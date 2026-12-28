@@ -8,7 +8,7 @@ final class Runner {
 	public const HOOK = 'siteskiff_local_run';
 	public const KINDS = array( 'files', 'database' );
 
-	public function __construct( private JobController $jobs, private Database\Controller $database ) {}
+	public function __construct( private JobController $jobs, private Database\Controller $database, private ?\Closure $deliver = null ) {}
 
 	public static function allowed(): bool {
 		return JobController::allowed() && current_user_can( 'export' );
@@ -101,6 +101,7 @@ final class Runner {
 					}
 					$s['history'] = array( $id => $receipt ) + $s['history'];
 					$published = true;
+					$published_id = $id;
 					$s['result'] = 'verified';
 				} catch ( \Throwable ) {
 					$s['result'] = 'failed';
@@ -122,6 +123,9 @@ final class Runner {
 					}
 				}
 				$this->arm( $kind, $s['next'] );
+				if ( $published && $this->deliver && isset( $s['history'][ $published_id ] ) ) {
+					( $this->deliver )( $kind, $published_id, $receipt );
+				}
 			} );
 		} catch ( \Throwable ) {
 			// A missing event is surfaced in the administrator's schedule status.

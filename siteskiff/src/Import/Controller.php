@@ -24,6 +24,9 @@ final class Controller {
 		try {
 			$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
 			$input = wp_unslash( $_POST );
+			if ( 'unlock' === $command ) {
+				Streams::check( is_ssl() && extension_loaded( 'sodium' ) && is_string( $input['key'] ?? null ) && strlen( $input['key'] ) <= 256 );
+			}
 			$input['limit'] = min( Inbox::CHUNK, wp_max_upload_size() - 8192 );
 			$data = '';
 			if ( 'chunk' === $command ) {
@@ -72,7 +75,7 @@ final class Controller {
 			}
 			wp_send_json_success( $inbox->run( $command, $input, self::target(), $data ) );
 		} catch ( \Throwable $e ) {
-			$error = in_array( $e->getMessage(), array( 'busy', 'space', 'stale', 'storage' ), true ) ? $e->getMessage() : 'failed';
+			$error = in_array( $e->getMessage(), array( 'busy', 'space', 'stale', 'storage' ), true ) ? $e->getMessage() : ( 'unlock' === ( $command ?? '' ) ? 'unlock' : 'failed' );
 			wp_send_json_error( $error, in_array( $error, array( 'busy', 'stale' ), true ) ? 409 : 400 );
 		}
 	}

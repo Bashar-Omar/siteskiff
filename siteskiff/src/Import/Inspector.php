@@ -15,9 +15,9 @@ final class Inspector {
 		return $data;
 	}
 
-	public function unpack( string $dir ): array {
+	public function unpack( string $dir, bool $unlocked = false ): array {
 		$zip = new \ZipArchive();
-		Streams::check( true === $zip->open( $dir . '/incoming.bin', \ZipArchive::RDONLY | \ZipArchive::CHECKCONS ) );
+		Streams::check( true === $zip->open( $dir . ( $unlocked ? '/unlocked.bin' : '/incoming.bin' ), \ZipArchive::RDONLY | \ZipArchive::CHECKCONS ) );
 		try {
 			$n = $zip->numFiles - 1;
 			Streams::check( $n >= 2 && $n <= Bundle::MAX_PARTS );
@@ -58,8 +58,8 @@ final class Inspector {
 		}
 	}
 
-	public function inspect( string $dir, array $target ): array {
-		$m = $this->unpack( $dir );
+	public function inspect( string $dir, array $target, bool $unlocked = false ): array {
+		$m = $this->unpack( $dir, $unlocked );
 		$rewrite = new Rewrite( $m['scope'], $target );
 		$files = Streams::files( $dir . '/files.bin', $m );
 		$database = Streams::rows( $dir . '/database.bin', $m, array( $rewrite, 'row' ) );

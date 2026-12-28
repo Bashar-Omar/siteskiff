@@ -1,0 +1,238 @@
+<?php
+namespace SiteSkiff\Drive;
+
+use SiteSkiff\JobController;
+use SiteSkiff\Vault;
+use SiteSkiff\Import\{Controller as Import, Inbox, Inspector};
+
+defined( 'ABSPATH' ) || exit;
+
+final class Controller {
+	public const COPY = 'siteskiff_drive_copy';
+	public const HOOK = 'siteskiff_drive_tick';
+
+	public function __construct( private JobController $jobs ) {}
+
+	public static function configured(): bool {
+		return extension_loaded( 'sodium' ) && defined( 'SITESKIFF_DRIVE_ID' ) && defined( 'SITESKIFF_DRIVE_SECRET' ) && defined( 'SITESKIFF_DRIVE_KEY' )
+			&& SITESKIFF_DRIVE_ID && SITESKIFF_DRIVE_SECRET && preg_match( '/^[a-f0-9]{64}$/D', SITESKIFF_DRIVE_KEY )
+			&& str_starts_with( site_url(), 'https://' );
+	}
+
+	public static function redirect(): string {
+		return admin_url( 'admin-post.php?action=siteskiff_drive_callback', 'https' );
+	}
+
+	private function api(): Api {
+		return new Api( SITESKIFF_DRIVE_ID, SITESKIFF_DRIVE_SECRET, self::redirect(), \Closure::fromCallable( array( Api::class, 'http' ) ) );
+	}
+
+	private function store(): Store {
+		Api::check( Import::allowed() && self::configured(), 'settings' );
+		$key = hash_hmac( 'sha256', site_url() . '|' . get_current_user_id() . '|drive-v1', hex2bin( SITESKIFF_DRIVE_KEY ), true );
+		return new Store( $this->jobs->vault( null, 'drive' ), $key );
+	}
+
+	public function callback(): void {
+		$result = 'reconnect';
+		try {
+			Api::check( is_ssl() && 'GET' === $_SERVER['REQUEST_METHOD'] );
+			$this->store()->locked( function ( &$s, $dir, $save ) {
+				$this->api()->exchange( $s, wp_get_session_token(), wp_unslash( $_GET['state'] ?? '' ), wp_unslash( $_GET['code'] ?? '' ), $save );
+				$this->arm( $s );
+			} );
+			$result = 'connected';
+		} catch ( \Throwable $e ) {
+			$result = Queue::error( $e );
+		}
+		nocache_headers();
+		header( 'Referrer-Policy: no-referrer' );
+		wp_safe_redirect( admin_url( 'tools.php?page=siteskiff&drive=' . $result . '#ss-cloud' ) );
+		exit;
+	}
+
+	private function arm( array $s ): void {
+		$args = array( get_current_user_id() );
+		if ( $s['queue'] && isset( $s['credentials'] ) && ( ! $s['error'] || ( 'retry' === $s['error'] && ( $s['failures'] ?? 0 ) < 6 ) )
+			&& ! wp_next_scheduled( self::HOOK, $args ) ) {
+			wp_schedule_single_event( max( time() + 10, $s['after'] ?? 0 ), self::HOOK, $args );
+		}
+	}
+
+	public function cron( int $owner ): void {
+		if ( $owner <= 0 || ! ( wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+			return;
+		}
+		$previous = get_current_user_id();
+		try {
+			wp_set_current_user( $owner );
+			$this->store()->locked( function ( &$s, $dir, $save ) {
+				if ( ! empty( $s['error'] ) && ( 'retry' !== $s['error'] || $s['failures'] >= 6 ) ) {
+					return;
+				}
+				try {
+					( new Queue( new Delivery( $this->api() ) ) )->work( $s, $dir, $save );
+				} finally {
+					$this->arm( $s );
+				}
+			} );
+		} catch ( \Throwable $e ) {
+			if ( 'busy' === $e->getMessage() ) {
+				wp_schedule_single_event( time() + 60, self::HOOK, array( $owner ) );
+			}
+		} finally {
+			wp_set_current_user( $previous );
+		}
+	}
+
+	private function defer( int $owner, string $kind, string $id, int $attempt ): void {
+		if ( $attempt < 4 ) {
+			wp_schedule_single_event( time() + 60 * ( 2 ** $attempt ), self::COPY, array( $owner, $kind, $id, $attempt + 1 ) );
+		}
+	}
+
+	public function retry_copy( int $owner, string $kind, string $id, int $attempt ): void {
+		if ( $owner <= 0 || $attempt < 1 || $attempt > 4 || ! in_array( $kind, array( 'files', 'database' ), true )
+			|| ! ( wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+			return;
+		}
+		$previous = get_current_user_id();
+		try {
+			wp_set_current_user( $owner );
+			Api::check( Import::allowed() );
+			$this->jobs->vault( null, 'schedule-' . $kind )->locked( function ( $dir, $s ) use ( $kind, $id, $attempt ) {
+				if ( isset( $s['history'][ $id ] ) ) {
+					$this->scheduled( $kind, $id, $s['history'][ $id ], $attempt );
+				}
+			} );
+		} catch ( \Throwable $e ) {
+			if ( 'busy' === $e->getMessage() ) {
+				$this->defer( $owner, $kind, $id, $attempt );
+			}
+		} finally {
+			wp_set_current_user( $previous );
+		}
+	}
+
+	/** Called inside the local schedule lock, after verified publication and retention. */
+	public function scheduled( string $kind, string $id, array $receipt, int $attempt = 0 ): void {
+		if ( ! self::configured() || ! in_array( $kind, array( 'files', 'database' ), true ) || ! preg_match( '/^[a-f0-9]{24}$/D', $id ) ) {
+			return;
+		}
+		try {
+			$this->store()->locked( function ( &$s, $dir, $save ) use ( $id, $kind, $receipt ) {
+				if ( ! $s['auto'] || $receipt['at'] < $s['enabled_at'] || in_array( $id, $s['copied'] ?? array(), true ) ) {
+					return;
+				}
+				try {
+					$path = $this->jobs->vault( null, 'schedule-' . $kind )->directory() . "/$id.bin";
+					$fp = Vault::open( $path, 'rb' );
+					try {
+						Api::check( hash_equals( $receipt['hash'], hash_file( 'sha256', $path ) ), 'integrity' );
+						Queue::add( $s, $dir, $fp, $kind, $s['public'], $save );
+					} finally {
+						fclose( $fp );
+					}
+					$s['copied'] = array_slice( array_merge( array( $id ), $s['copied'] ?? array() ), 0, 100 );
+					$s['scheduled'] = 'queued';
+					$this->arm( $s );
+				} catch ( \Throwable $e ) {
+					$s['scheduled'] = Queue::error( $e );
+				}
+			} );
+		} catch ( \Throwable $e ) {
+			if ( 'busy' === $e->getMessage() ) {
+				$this->defer( get_current_user_id(), $kind, $id, $attempt );
+			}
+		}
+	}
+
+	private function command( string $op, array $input ): array {
+		if ( 'status' === $op ) {
+			$job = $this->jobs->engine()->command( 'status' );
+			$package = 'ready' === $job['phase'] && ! empty( $job['portable'] ) ? $job['id'] : '';
+			$cloud = self::configured() ? $this->store()->locked( static fn( $s ) => Queue::status( $s ) ) : null;
+			return compact( 'package', 'cloud' );
+		}
+		return $this->store()->locked( function ( &$s, $dir, $save ) use ( $op, $input ) {
+			$api = $this->api();
+			$delivery = new Delivery( $api );
+			$id = $input['id'] ?? '';
+			if ( 'connect' === $op ) {
+				return array( 'url' => $api->authorize( $s, wp_get_session_token() ) );
+			}
+			if ( in_array( $op, array( 'disconnect', 'forget' ), true ) ) {
+				if ( 'disconnect' === $op ) {
+					$api->revoke( $s );
+				}
+				unset( $s['credentials'], $s['public'], $s['pending'] );
+				foreach ( $s['queue'] as &$entry ) {
+					unset( $entry['uri'] );
+				}
+				unset( $entry );
+				$s['auto'] = false;
+				$s['error'] = '';
+				wp_clear_scheduled_hook( self::HOOK, array( get_current_user_id() ) );
+				return Queue::status( $s );
+			}
+			if ( 'drop' === $op ) {
+				Api::check( isset( $s['queue'][0] ) && $s['queue'][0]['id'] === $id, 'stale' );
+				$path = Queue::path( $dir, $id );
+				array_shift( $s['queue'] );
+				$s['after'] = $s['failures'] = 0;
+				$s['error'] = '';
+				$save( $s );
+				if ( is_file( $path ) ) {
+					unlink( $path );
+				}
+				$this->arm( $s );
+				return Queue::status( $s );
+			}
+			Api::check( isset( $s['credentials'] ), 'reconnect' );
+			$public = trim( $input['recipient'] ?? '' );
+			if ( 'schedule' === $op ) {
+				if ( '1' === ( $input['enable'] ?? '' ) ) {
+					Api::check( str_starts_with( $public, 'SSK-PUBLIC-1.' ) && 32 === strlen( base64_decode( substr( $public, 13 ), true ) ?: '' ), 'envelope' );
+					$s['public'] = $public;
+					$s['auto'] = true;
+					$s['enabled_at'] = time();
+				} else {
+					unset( $s['public'] );
+					$s['auto'] = false;
+				}
+			} elseif ( 'upload' === $op ) {
+				$this->jobs->engine()->download( $id, static function ( $fp, $size, $portable ) use ( &$s, $public, $dir, $save ) {
+					Api::check( $portable );
+					Queue::add( $s, $dir, $fp, 'portable', $public, $save );
+				} );
+			} elseif ( 'receive' === $op ) {
+				Api::check( isset( $s['history'][ $id ] ), 'stale' );
+				$this->jobs->schedule( get_current_user_id() );
+				$inbox = new Inbox( $this->jobs->vault( null, 'inbox' ), new Inspector() );
+				return $delivery->receive( $s, $s['history'][ $id ], $inbox, Import::target() );
+			} elseif ( 'tick' === $op ) {
+				try {
+					( new Queue( $delivery ) )->work( $s, $dir, $save );
+				} finally {
+					$this->arm( $s );
+				}
+			} else {
+				throw new \RuntimeException();
+			}
+			$this->arm( $s );
+			return Queue::status( $s );
+		} );
+	}
+
+	public function ajax(): void {
+		if ( ! is_ssl() || 'POST' !== $_SERVER['REQUEST_METHOD'] || ! Import::allowed() || ! check_ajax_referer( 'siteskiff_drive', 'nonce', false ) ) {
+			wp_send_json_error( 'denied', 403 );
+		}
+		try {
+			$data = wp_unslash( $_POST );
+			wp_send_json_success( $this->command( $data['command'] ?? '', $data ) );
+		} catch ( \Throwable $e ) {
+			wp_send_json_error( Queue::error( $e ), 400 );
+		}
+	}
+}

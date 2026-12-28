@@ -8,6 +8,7 @@
 		x => x.toString(16).padStart(2,'0')).join('');
 	let job = {phase:'empty'}, busy = false, stop = false;
 	const messages = {
+		unlock:'Unable to unlock. Check the recovery key, package, PHP sodium and HTTPS.',
 		stale: 'The inbox changed. Refresh and select the original file again.',
 		mismatch: 'This file does not match the received bytes. Select the original file.',
 		busy: 'The inbox is busy. Refresh when the current request finishes.',
@@ -40,9 +41,12 @@
 		el('progress').value = receiving ? job.received / job.size : 0;
 		el('pause').hidden = !receiving || !busy;
 		el('card').hidden = !report;
+		el('unlock').hidden = phase !== 'encrypted' || busy;
+		el('open').disabled = location.protocol !== 'https:' || busy;
 		const labels = {
 			empty:'Inbox empty. Unfinished uploads expire after 24 hours of inactivity.',
 			receiving: receiving ? size(job.received) + ' of ' + size(job.size) + ' received' : '',
+			encrypted:'Encrypted package received. A matching recovery key is required.',
 			uploaded:'Upload complete. Select Inspect to check every part and preview changes.',
 			invalid:'Package rejected. Remove it and retry with a valid portable export.',
 			inspected:'Verified package · best-effort capture'
@@ -115,6 +119,12 @@
 			render();
 		}
 	}
+	el('open').onclick = () => run(async () => {
+		const file = el('key').files[0];
+		el('key').value = '';
+		if (!file || file.size > 256 || location.protocol !== 'https:') throw new Error('unlock');
+		await request('unlock', {key:await file.text()});
+	});
 	el('local').onclick = () => run(() => request('local', {source:job.local}));
 	el('file').onchange = render;
 	el('upload').onclick = () => run(upload);
@@ -126,6 +136,7 @@
 	el('clear').onclick = () => {
 		if (window.confirm('Remove this private copy and its inspection report?')) run(async () => {
 			await request('discard');
+			await request('status');
 			el('file').value = '';
 		});
 	};
