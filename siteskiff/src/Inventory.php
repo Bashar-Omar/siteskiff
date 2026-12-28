@@ -27,7 +27,7 @@ final class Inventory {
 		if ( is_link( $path ) ) {
 			return 'link';
 		}
-		if ( str_starts_with( $name, '.' ) || ! preg_match( '//u', $name ) || strpbrk( $name, "\\:" ) || preg_match( '/[\x00-\x1f]/', $name ) ) {
+		if ( str_starts_with( $name, '.' ) || ! preg_match( '//u', $name ) || strpbrk( $name, "\\:" ) || preg_match( '/[<>"|?*\x00-\x1f]|[ .]$|^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\..*)?$/iD', $name ) ) {
 			return 'hidden_or_invalid';
 		}
 		if ( preg_match( '/^(wp-config\.php|error_log|cache|backups?|ai1wm-backups|updraft|siteskiff-.{64})$|\.(sql|bak|pem|key|log|zip|tar|gz|wpress|ssk|ssdb)$/iD', $name ) ) {
@@ -59,6 +59,7 @@ final class Inventory {
 
 	public function page( string $dir, array &$s, float $deadline ): void {
 		$index = Vault::append_at( $dir . '/inventory', $s['index_size'] );
+		$exclusions = ! empty( $s['portable'] ) ? Vault::append_at( $dir . '/exclusions', $s['exclude_size'] ?? 0 ) : null;
 		$handles = array();
 		try {
 			for ( $i = 0; $i < 500 && microtime( true ) < $deadline; ++$i ) {
@@ -115,6 +116,9 @@ final class Inventory {
 				$name = $prefix . '/' . $leaf;
 				$reason = self::exclusion( $path, $leaf );
 				if ( $reason ) {
+					if ( $exclusions ) {
+						Vault::write( $exclusions, json_encode( array( $name, $reason ), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE ) . "\n" );
+					}
 					$s['skipped'][ $reason ] = 1 + ( $s['skipped'][ $reason ] ?? 0 );
 					if ( count( $s['examples'] ) < 20 && 'hidden_or_invalid' !== $reason ) {
 						$s['examples'][] = $name . ' (' . $reason . ')';
@@ -123,6 +127,10 @@ final class Inventory {
 				}
 				$this->add( $s, $index, $path, $name );
 			}
+			if ( $exclusions ) {
+				Vault::sync( $exclusions );
+				$s['exclude_size'] = ftell( $exclusions );
+			}
 			Vault::sync( $index );
 			$s['index_size'] = ftell( $index );
 		} finally {
@@ -130,6 +138,9 @@ final class Inventory {
 				closedir( $handle );
 			}
 			fclose( $index );
+			if ( $exclusions ) {
+				fclose( $exclusions );
+			}
 		}
 	}
 }

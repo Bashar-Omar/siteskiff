@@ -25,3 +25,12 @@ Use an isolated MariaDB 11.8 instance on loopback with an empty ssk_test databas
 php tests/database.php fixture.ssdb
 python3 tools/test_database.py
 ```
+
+## Portable package tests
+
+Use PHP ZipArchive and a clean working directory. The portable fixture uses synthetic data and needs no database. Remove both generated fixture ZIPs after the test. Include changes to the Python reader with any format change.
+
+```sh
+php -d memory_limit=32M tests/portable.php
+python3 tools/test_portable.py
+```

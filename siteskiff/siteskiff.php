@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: SiteSkiff
- * Description: Resumable local file snapshots and component ZIP exports for WordPress. Includes an experimental InnoDB exporter for single sites.
- * Version: 0.3.0-alpha.1
+ * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
+ * Version: 0.4.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -19,7 +19,7 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -32,9 +32,22 @@ register_deactivation_hook( __FILE__, static function () {
 		add_action( 'admin_post_siteskiff_database', array( $database, 'download' ) );
 		( new Admin( $catalog, new Archive(), $jobs, $database ) )->register();
 		add_action( 'wp_ajax_siteskiff_job', array( $jobs, 'ajax' ) );
+		add_action( 'admin_post_siteskiff_review', array( $jobs, 'review' ) );
 		add_action( 'admin_post_siteskiff_stream', array( $jobs, 'stream' ) );
 	}
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		\WP_CLI::add_command( 'siteskiff plan', static function ( $args, $assoc ) use ( $catalog, $database, $jobs ) {
+			try {
+				if ( ! JobController::allowed() || ! current_user_can( 'export' ) || $args || array_diff_key( $assoc, array( 'recipe' => true ) ) || 'portable' !== ( $assoc['recipe'] ?? 'portable' ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$planner = new Portable\Planner( $catalog, $database );
+				\WP_CLI::line( wp_json_encode( $planner->dry_run( $jobs->doctor() ) ) );
+			} catch ( \Throwable ) {
+				\WP_CLI::line( wp_json_encode( array( 'blockers' => array( 'plan_unavailable' ) ) ) );
+				\WP_CLI::halt( 1 );
+			}
+		} );
 		\WP_CLI::add_command( 'siteskiff db-list', static function () use ( $database ) {
 			try {
 				\WP_CLI::line( wp_json_encode( array_values( $database->catalog() ) ) );

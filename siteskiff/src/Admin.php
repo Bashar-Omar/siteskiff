@@ -19,8 +19,8 @@ final class Admin {
 			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
 			add_action( 'load-' . $hook, static function () {
 				$entry = dirname( __DIR__ ) . '/siteskiff.php';
-				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.3.0' );
-				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.3.0', true );
+				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), '0.4.0' );
+				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), '0.4.0', true );
 			} );
 		}
 	}

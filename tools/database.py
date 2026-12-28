@@ -29,7 +29,7 @@ def names(items):
             and len(items) == len(set(items)))
 
 
-def verify(stream):
+def verify(stream, details=False):
     digest = hashlib.sha256()
     tables = None
     counts = {}
@@ -75,6 +75,8 @@ def verify(stream):
             require(list(counts) == tables and counts == record["rows"])
             require(all(type(n) is int for n in record["rows"].values()))
             require(record["sha256"] == digest.hexdigest() and not stream.read(1))
+            if details:
+                return counts, digest.hexdigest()
             return {"tables": len(counts), "rows": sum(counts.values()), "sha256": digest.hexdigest()}
         else:
             raise ValueError("unknown record")

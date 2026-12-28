@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-alpha.1 • 2026-12-28
+
+- Added a combined portable download with a pre-capture inventory, optional local core comparison and scope review.
+- Added reusable group recipes and a redacted WP-CLI planning command.
+- Added stored 4 MiB parts, stream receipts, manifest verification and offline split, unpack and diff commands.
+- Kept independent SSF1, SSDB1 and Quick ZIP paths. No restore, encryption or synchronized site freeze.
+
 ## 0.3.0-alpha.1 • 2026-12-28
 
 - Fixed false source changes across virtual workers and rejected stale progress updates. Added directory replay checks and source-to-frame verification.

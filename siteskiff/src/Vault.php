@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** One private job per site/user. A process lock covers data and checkpoint commits. */
 final class Vault {
-	private const ARTIFACTS = array( 'inventory', 'snapshot.ssk', 'state.tmp', 'state.json' );
+	private const ARTIFACTS = array( 'inventory', 'exclusions', 'snapshot.ssk', 'site.ssk.zip', 'portable.ssdb', 'package.tmp', 'state.tmp', 'state.json' );
 
 	public function __construct( private string $base, private string $key, private array $web_roots ) {}
 
@@ -90,6 +90,15 @@ final class Vault {
 		}
 		if ( ! rename( $dir . '/state.tmp', $dir . '/state.json' ) ) {
 			throw new \RuntimeException( 'io' );
+		}
+	}
+
+	/** Called only after the ready checkpoint is durable. Discard retries failed removals. */
+	public static function release_staging( string $dir ): void {
+		foreach ( array( 'snapshot.ssk', 'inventory', 'exclusions', 'portable.ssdb' ) as $name ) {
+			if ( is_file( $dir . '/' . $name ) ) {
+				@unlink( $dir . '/' . $name );
+			}
 		}
 	}
 

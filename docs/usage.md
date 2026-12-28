@@ -1,5 +1,7 @@
 # Operator guide
 
+For a combined download follow the [portable guide](portable.md). The steps below cover the independent file capture.
+
 ## Start with an empty test site
 
 1. Use a single-site installation with synthetic data. Confirm that your host provides a private local directory outside all served paths. Local backups on the same server can be lost with that server.
@@ -31,6 +33,8 @@ Rotating WordPress salts, changing paths or switching storage can orphan the pri
 Run `wp siteskiff doctor --user=ADMIN` or `wp siteskiff status --user=ADMIN` with an authorized administrator on the same host. Output is JSON. See [database export](database.md) for db-list and db-export.
 
 ## Tested combinations
+
+- Alpha 04 on disposable WordPress 7.2, PHP 8.4.29 and MariaDB 11.8. The portable test exercised recipe import, stale scope rejection, private listing, page reload, capture, authenticated download, byte ranges, discard and offline split and unpack. The fixture had 609 files and 12 tables. Standalone fixtures cover modified core files, part boundaries, corruption and diffs. ZIP64 files above 4 GiB and customer hosting remain untested.
 
 - WordPress Playground 7.2 with PHP 8.3.37, one worker. Installed the plugin ZIP, exported a plugin and theme with a monthly media folder selected, verified 153 files offline, tested HTTP 206 and 416, reload, discard, invalid selections and nonce failures.
 - WordPress Playground 7.2 with PHP 8.3.37, two workers. A prior source_changed failure was reproduced with different inode values. In 0.3 the ZIP installed, folder selection worked, 158 files passed offline verification, ranges returned 206 and 416 and the discarded download returned 404.

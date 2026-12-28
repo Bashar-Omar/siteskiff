@@ -8,6 +8,8 @@
 	const doctor = JSON.parse(el('info').textContent);
 	const bytes = n => (n / 1048576).toFixed(2) + ' MiB';
 	const messages = {
+		package_error: 'Packaging failed. Check disk space, ZIP support and time limits. Discard this copy before retrying.',
+		database_failed: 'Table capture failed. Review table availability, storage and server limits. Discard and retry.',
 		denied: 'Session expired or access denied. Reload and sign in again.',
 		selection: 'Select listed items and check the file filters.',
 		storage: 'Check private storage permissions and file locking.',
@@ -30,6 +32,77 @@
 		for (const box of form.querySelectorAll('input[type=checkbox]')) if (extra.includes(box.value)) box.checked = true;
 		selection();
 	};
+	const picker = el('portable');
+	let plan = null, review = 0;
+	const groups = () => [...el('groups').querySelectorAll(':checked')].map(c => c.value);
+	function allowScan() {
+		if (picker) el('bundle').disabled = busy || !plan || !!plan.blockers.length || !el('private').checked || root.dataset.ready !== '1';
+	}
+	function invalidate() {
+		++review;
+		plan = null;
+		el('preview').hidden = true;
+		el('private').checked = false;
+		el('plan-note').textContent = '';
+		allowScan();
+	}
+	if (picker) {
+		const boxes = [...el('groups').querySelectorAll('input')];
+		el('groups').onchange = invalidate;
+		el('private').onchange = allowScan;
+		el('plan').onclick = async () => {
+			invalidate();
+			const request = review;
+			const note = el('plan-note');
+			if (!groups().length) { note.textContent = 'Choose at least one content group.'; return; }
+			note.textContent = 'Resolving local folders and eligible tables…';
+			try {
+				const data = await lookup('plan', {groups:JSON.stringify(groups())});
+				if (review !== request) return;
+				plan = data;
+				for (const [id, items] of [['included', plan.include], ['tables', plan.tables], ['excluded', plan.omit]]) {
+					el(id).replaceChildren(...items.map(value => {
+						const li = document.createElement('li');
+						li.textContent = value;
+						return li;
+					}));
+				}
+				el('preview').hidden = false;
+				note.textContent = plan.blockers.length ? 'Cannot start · ' + plan.blockers.join(', ').replaceAll('_', ' ') :
+					'WordPress ' + plan.wordpress + ' · ' + plan.tables.length + ' tables · roughly ' + bytes(plan.estimate) + ' in database storage. File sizes will be measured next.';
+				allowScan();
+			} catch (_) {
+				if (review === request) note.textContent = 'Could not load the plan. Check access and reload.';
+			}
+		};
+		el('bundle').onclick = () => execute('bundle');
+		el('save').onclick = () => {
+			if (!groups().length) { el('plan-note').textContent = 'Choose at least one content group.'; return; }
+			const a = document.createElement('a');
+			a.download = 'siteskiff-recipe.json';
+			a.href = URL.createObjectURL(new Blob([JSON.stringify({format:'ssk-recipe/1', groups:groups()})], {type:'application/json'}));
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+		};
+		el('load').onclick = () => el('recipe').click();
+		el('recipe').onchange = async event => {
+			const file = event.target.files[0];
+			event.target.value = '';
+			if (!file) return;
+			invalidate();
+			const request = review;
+			try {
+				if (file.size > 4096) throw new Error();
+				const value = JSON.parse(await file.text());
+				if (request !== review) return;
+				const list = value.groups;
+				if (Object.keys(value).length !== 2 || value.format !== 'ssk-recipe/1' || !Array.isArray(list) || !list.length ||
+					new Set(list).size !== list.length || list.some(g => !boxes.some(b => b.value === g))) throw new Error();
+				for (const box of boxes) box.checked = list.includes(box.value);
+				el('plan-note').textContent = 'Recipe loaded. Review the current site before starting.';
+			} catch (_) { el('plan-note').textContent = 'Invalid recipe. No changes applied.'; }
+		};
+	}
 	function selection() {
 		const missing = [...new Set(parents())];
 		el('parent').textContent = missing.length ? 'Child themes may require ' + missing.join(', ') : '';
@@ -41,18 +114,33 @@
 	function render() {
 		const idle = job.phase === 'idle', ready = job.phase === 'ready';
 		el('job').hidden = idle;
+		if (picker) {
+			picker.hidden = !idle;
+			allowScan();
+		}
 		el('create').hidden = el('select').hidden = !idle;
 		selection();
 		if (idle) return;
-		const phases = { scan: 'Indexing files', capture: 'Writing snapshot', verify: 'Verifying stored parts', ready: 'Verified · file snapshot' };
-		const phase = job.error ? 'Stopped' : (job.paused ? 'Paused' : phases[job.phase]);
+		const phases = { scan: 'Indexing files', capture: 'Writing snapshot', verify: 'Verifying stored parts', review:'Review before capture', database:'Capturing InnoDB tables', package:'Building and verifying the ZIP', ready: job.portable ? 'Verified · portable package' : 'Verified · file snapshot' };
+		const phase = job.error ? 'Stopped' : (job.paused && job.phase !== 'review' ? 'Paused' : phases[job.phase]);
 		if (el('phase').textContent !== phase) el('phase').textContent = phase;
 		const progress = el('progress');
 		progress.max = 1;
-		if (job.phase === 'scan') progress.removeAttribute('value');
+		if (['scan','database','package'].includes(job.phase)) progress.removeAttribute('value');
 		else progress.value = ready ? 1 : job.phase === 'verify' ? job.checked / job.written : job.bytes / (job.total || 1);
-		el('count').textContent = job.phase === 'scan' ? job.files + ' files found · total pending' :
+		el('count').textContent = job.phase === 'review' ? job.files + ' files · ' + bytes(job.total) + ' before compression' :
+			job.phase === 'scan' ? job.files + ' files found · total pending' :
 			job.done + ' / ' + job.files + ' files · ' + bytes(job.bytes) + ' / ' + bytes(job.total) + ' · ' + job.parts + ' parts';
+		el('scope').hidden = !job.portable;
+		if (job.portable) {
+			el('scope').textContent = job.tables + ' tables · ' + job.groups.join(', ') + ' · ' +
+				(ready ? bytes(job.package_size) + ' download. Verify with tools/portable.py.' :
+				'Review exclusions before continuing. Database and ZIP each require one uninterrupted request.');
+		}
+		el('review').hidden = !job.review;
+		if (job.review) el('review').href = job.review;
+		el('resume').textContent = job.phase === 'review' ? 'Create portable backup' : 'Continue';
+		el('download').textContent = job.portable ? 'Download .ssk.zip' : 'Download .ssk';
 		const reasons = Object.entries(job.skipped).map(([key,n]) => key + ' × ' + n);
 		el('skips').hidden = !reasons.length;
 		el('skips').querySelector('pre').textContent = [...reasons, ...job.examples].join('\n');
@@ -65,23 +153,29 @@
 	}
 	async function send(command) {
 		const body = new URLSearchParams({ action: 'siteskiff_job', token: root.dataset.token, job: job.id || '', revision: String(job.revision || 0), command });
+		if (command === 'bundle') {
+			body.set('groups', JSON.stringify(groups()));
+			body.set('binding', plan.binding);
+			body.set('private_backup', el('private').checked ? '1' : '0');
+		}
 		if (command === 'start') { body.set('folder', folder); body.set('keys', JSON.stringify(selected())); body.set('filter', JSON.stringify(filters())); }
 		const response = await fetch(window.ajaxurl, { method: 'POST', credentials: 'same-origin', body });
 		const result = await response.json();
 		if (!result.success) throw new Error(result.data || 'denied');
 		job = result.data;
+		if (picker && ['bundle','discard'].includes(command)) invalidate();
 	}
 	async function execute(command) {
 		if (busy) return;
 		busy = true;
-		running = ['start','resume'].includes(command);
+		running = ['start','resume','bundle'].includes(command);
 		pause = false;
 		el('alert').textContent = '';
 		render();
 		try {
 			await send(command);
 			if (running && document.activeElement === document.body) el('pause').focus();
-			while (running && !job.error && !['ready','idle'].includes(job.phase)) {
+			while (running && !job.paused && !job.error && !['ready','idle'].includes(job.phase)) {
 				render();
 				if (pause) { await send('pause'); break; }
 				await send('tick');

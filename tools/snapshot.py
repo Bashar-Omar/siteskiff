@@ -1,5 +1,6 @@
 """Verify or convert a trusted SiteSkiff SSF1 snapshot. Never extract site code."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -45,7 +46,7 @@ def frame(fp):
 def safe_name(name):
     require(isinstance(name, str) and len(name.encode("utf8")) <= 4096, "Bad path")
     pieces = name.split("/")
-    require(len(pieces) >= 2 and pieces[0] in ("themes", "plugins", "uploads"), "Bad root")
+    require(len(pieces) >= 2 and pieces[0] in ("themes", "plugins", "uploads", "mu-plugins", "languages"), "Bad root")
     for part in pieces:
         require(part and not part.startswith(".") and not part.endswith((" ", ".")), "Unsafe name")
         require(not re.search(r'[<>:"\\|?*\x00-\x1f]', part), "Unsupported characters")
@@ -64,11 +65,11 @@ def inflate(data, codec, size):
     return data
 
 
-def inspect(source, archive=None, listing=False):
+def inspect(source, archive=None, listing=False, on_file=None):
     seen, directories = set(), set()
     current = target = None
     offset = total = parts = 0
-    with Path(source).open("rb") as fp:
+    with (nullcontext(source) if hasattr(source, "read") else Path(source).open("rb")) as fp:
         require(exact(fp, len(MAGIC)) == MAGIC, "Unsupported format")
         try:
             while True:
@@ -87,18 +88,24 @@ def inspect(source, archive=None, listing=False):
                     seen.add(key)
                     directories.update(parents)
                     current = (name, size)
+                    if on_file:
+                        digest = hashlib.sha256()
                     if listing:
                         print(json.dumps({"name": name, "size": size}, ensure_ascii=False))
                     if archive:
                         target = archive.open(name, "w", force_zip64=True)
                 require(current == (name, size) and position == offset, "Non-contiguous block")
                 data = inflate(data, m["codec"], raw)
+                if on_file:
+                    digest.update(data)
                 if target:
                     target.write(data)
                 parts += 1
                 offset += raw
                 total += raw
                 if offset == size:
+                    if on_file:
+                        on_file(name, digest.hexdigest())
                     if target:
                         target.close()
                     target = current = None

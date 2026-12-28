@@ -46,7 +46,8 @@ final class JobController {
 	}
 
 	public function engine(): Engine {
-		return new Engine( $this->vault(), new Inventory() );
+		$portable = current_user_can( 'export' ) ? new Portable\Capture( new Database\Controller( $this ), new Portable\Bundle() ) : null;
+		return new Engine( $this->vault(), new Inventory(), $portable );
 	}
 
 	public function doctor(): array {
@@ -96,7 +97,22 @@ final class JobController {
 				wp_send_json_success( FolderBrowser::media( (int) ( $_POST['offset'] ?? 0 ) ) );
 			}
 			$engine = $this->engine();
-			if ( 'start' === $command ) {
+			if ( in_array( $command, array( 'plan', 'bundle' ), true ) ) {
+				$groups = json_decode( wp_unslash( (string) ( $_POST['groups'] ?? '[]' ) ), true, 3, JSON_THROW_ON_ERROR );
+				if ( ! is_array( $groups ) || ! current_user_can( 'export' ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$planner = new Portable\Planner( $this->catalog, new Database\Controller( $this ) );
+				$plan = $planner->build( $groups );
+				if ( 'plan' === $command ) {
+					wp_send_json_success( Portable\Planner::preview( $plan ) );
+				}
+				if ( $plan['blockers'] || '1' !== ( $_POST['private_backup'] ?? '' ) || ! hash_equals( $plan['binding'], (string) ( $_POST['binding'] ?? '' ) ) ) {
+					throw new \RuntimeException( 'stale' );
+				}
+				$this->schedule( get_current_user_id() );
+				$job = $engine->start( $plan['items'], array(), $plan['scope'] );
+			} elseif ( 'start' === $command ) {
 				$keys = json_decode( wp_unslash( (string) ( $_POST['keys'] ?? '[]' ) ), true, 4, JSON_THROW_ON_ERROR );
 				if ( ! is_array( $keys ) || ! array_is_list( $keys ) ) {
 					throw new \InvalidArgumentException();
@@ -115,6 +131,12 @@ final class JobController {
 					throw new \RuntimeException( 'stale' );
 				}
 				$job = $engine->command( $command, $id, (int) $revision );
+			}
+			if ( 'review' === $job['phase'] ) {
+				$job['review'] = add_query_arg(
+					array( 'action' => 'siteskiff_review', 'job' => $job['id'], '_wpnonce' => wp_create_nonce( 'siteskiff_review_' . $job['id'] ) ),
+					admin_url( 'admin-post.php' )
+				);
 			}
 			if ( 'ready' === $job['phase'] ) {
 				$job['url'] = add_query_arg(
@@ -143,6 +165,33 @@ final class JobController {
 		return $start > $end ? null : array( $start, $end );
 	}
 
+	public function review(): void {
+		if ( 'GET' !== $_SERVER['REQUEST_METHOD'] || ! self::allowed() || ! current_user_can( 'export' ) ) {
+			wp_die( 'Denied', '', array( 'response' => 403 ) );
+		}
+		$id = sanitize_key( wp_unslash( $_GET['job'] ?? '' ) );
+		check_admin_referer( 'siteskiff_review_' . $id );
+		try {
+			$this->vault()->locked( static function ( $dir, $state ) use ( $id ) {
+				if ( empty( $state['portable'] ) || 'review' !== $state['phase'] || ! hash_equals( $state['id'], $id ) ) {
+					throw new \RuntimeException( 'stale' );
+				}
+				nocache_headers();
+				header( 'Content-Type: application/octet-stream' );
+				header( 'Content-Disposition: attachment; filename="siteskiff-review.jsonl"' );
+				header( 'X-Content-Type-Options: nosniff' );
+				foreach ( Portable\Review::records( $dir, $state ) as $row ) {
+					echo wp_json_encode( $row ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSONL download.
+				}
+			} );
+		} catch ( \Throwable ) {
+			if ( ! headers_sent() ) {
+				status_header( 404 );
+			}
+		}
+		exit;
+	}
+
 	public function stream(): void {
 		$id = sanitize_key( wp_unslash( $_GET['job'] ?? '' ) );
 		if ( ! self::allowed() || ! in_array( $_SERVER['REQUEST_METHOD'], array( 'GET', 'HEAD' ), true ) ) {
@@ -150,7 +199,7 @@ final class JobController {
 		}
 		check_admin_referer( 'siteskiff_download_' . $id );
 		try {
-			$this->engine()->download( $id, static function ( $fp, $length ) use ( $id ) {
+			$this->engine()->download( $id, static function ( $fp, $length, $bundle ) use ( $id ) {
 				$etag = '"' . $id . '"';
 				$range = trim( $_SERVER['HTTP_RANGE'] ?? '' );
 				if ( ( $_SERVER['HTTP_IF_RANGE'] ?? $etag ) !== $etag ) {
@@ -177,7 +226,7 @@ final class JobController {
 				$left = $end - $start + 1;
 				header( 'Content-Length: ' . $left );
 				header( 'Content-Type: application/octet-stream' );
-				header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . '.ssk"' );
+				header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . ( $bundle ? '.ssk.zip' : '.ssk' ) . '"' );
 				if ( 'HEAD' === $_SERVER['REQUEST_METHOD'] ) {
 					return;
 				}

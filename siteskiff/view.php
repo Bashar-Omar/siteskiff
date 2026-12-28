@@ -2,14 +2,15 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap ss-lab" id="ss" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_job' ) ); ?>" data-ready="<?php echo esc_attr( $doctor['storage'] || ! empty( $doctor['busy'] ) ? '1' : '0' ); ?>">
-<h1><span>◩</span> SiteSkiff <small>ALPHA 03</small></h1>
+<h1><span>◩</span> SiteSkiff <small>ALPHA 04</small></h1>
+<?php require __DIR__ . '/portable-view.php'; ?>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="siteskiff_export">
 	<?php wp_nonce_field( 'siteskiff_export' ); ?>
 	<header>
 		<b>LOCAL FILES</b>
-		<h2><?php esc_html_e( 'Choose what to keep.', 'siteskiff' ); ?></h2>
-		<p><?php esc_html_e( 'Save selected components and local media. Database export is separate. Site restore is not included. Keep exports private.', 'siteskiff' ); ?></p>
+		<h2><?php esc_html_e( 'File snapshots', 'siteskiff' ); ?></h2>
+		<p><?php esc_html_e( 'Save selected components and local media. Use Portable site above to include database tables. Site restore is not included. Keep exports private.', 'siteskiff' ); ?></p>
 	</header>
 	<div class="ss-rail">
 		<details><summary><?php esc_html_e( 'Server check', 'siteskiff' ); ?></summary>
@@ -19,10 +20,11 @@ defined( 'ABSPATH' ) || exit;
 		<div id="ss-job" hidden>
 			<strong id="ss-phase" role="status" aria-live="polite" aria-atomic="true"></strong>
 			<progress id="ss-progress" aria-label="Current phase" aria-describedby="ss-count"></progress>
-			<p id="ss-count"></p>
+			<p id="ss-count"></p><p id="ss-scope" hidden></p>
 			<details id="ss-skips"><summary>Exclusions</summary><pre></pre></details>
 			<div class="ss-actions">
 				<button type="button" id="ss-pause">Pause</button>
+				<a id="ss-review" hidden>Download private file list</a>
 				<button type="button" id="ss-resume">Continue</button>
 				<a id="ss-download" hidden>Download .ssk</a>
 				<button type="button" id="ss-discard">Discard</button>

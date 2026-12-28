@@ -40,3 +40,16 @@
 .ss-lab .ss-database button{margin:6px 0}
 .ss-lab .ss-database p{max-width:none;margin-block:14px}
 .ss-lab #ss-none{background:#edf4ee;color:#153f31}
+.ss-lab .ss-portable{padding:clamp(18px,4vw,32px);border-radius:20px;border:1px solid #c3ded2;background:#fff;margin-bottom:20px}
+.ss-portable summary{font-size:22px;letter-spacing:-.025em;color:#103e34}
+.ss-portable summary small{font-size:12px;letter-spacing:0;background:#e5f4ed;color:#1d614f;padding:6px 10px;border-radius:12px;display:inline-block;margin-inline-start:6px}
+.ss-lab .ss-portable p{margin-block:14px;max-width:680px}
+.ss-portable fieldset{display:flex;flex-wrap:wrap;gap:8px}
+.ss-portable fieldset label{padding:9px 12px;margin-bottom:4px;font-size:14px}
+.ss-portable legend{font-size:14px;padding-bottom:6px}
+.ss-portable .ss-secondary{background:#eef4f1;color:#164e43}
+.ss-portable .ss-secondary:hover{background:#dceee4}
+.ss-columns{background:#f3f8f6;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:20px;border-radius:14px;padding:20px;margin-block:16px}
+.ss-columns ul{font-size:13px;max-height:190px;overflow:auto;overflow-wrap:anywhere}
+.ss-lab #ss-plan-note{font-weight:600}
+.ss-lab #ss-scope{margin:12px 0;overflow-wrap:anywhere}

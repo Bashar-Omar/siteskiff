@@ -16,6 +16,8 @@ jobs:
       - run: php tests/catalog.php
       - run: php -d memory_limit=32M tests/engine.php fixture.ssk
       - run: python3 tools/test_snapshot.py
+      - run: php -d memory_limit=32M tests/portable.php
+      - run: python3 tools/test_portable.py
   database:
     runs-on: ubuntu-latest
     services:

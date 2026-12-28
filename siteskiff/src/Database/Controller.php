@@ -28,6 +28,10 @@ final class Controller {
 		return new Capture( $db, $wpdb->prefix );
 	}
 
+	public function capture( array $tables, $fp ): array {
+		return $this->connect()->export( $tables, $fp );
+	}
+
 	public function catalog(): array {
 		return $this->connect()->catalog();
 	}
@@ -42,7 +46,7 @@ final class Controller {
 			$path = $dir . '/database.pending';
 			$fp = Vault::open( $path, 'w+b' );
 			try {
-				$this->connect()->export( $tables, $fp );
+				$this->capture( $tables, $fp );
 				$length = ftell( $fp );
 				if ( ! $length || ! rewind( $fp ) ) {
 					throw new \RuntimeException( 'io' );

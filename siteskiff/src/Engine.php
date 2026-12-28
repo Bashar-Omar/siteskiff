@@ -4,12 +4,15 @@ namespace SiteSkiff;
 defined( 'ABSPATH' ) || exit;
 
 final class Engine {
-	public function __construct( private Vault $vault, private Inventory $inventory ) {}
+	public function __construct( private Vault $vault, private Inventory $inventory, private ?Portable\Capture $portable = null ) {}
 
-	public function start( array $items, array $filter = array() ): array {
-		return $this->vault->locked( function ( $dir, $prior ) use ( $items, $filter ) {
+	public function start( array $items, array $filter = array(), ?array $scope = null ): array {
+		return $this->vault->locked( function ( $dir, $prior ) use ( $items, $filter, $scope ) {
 			if ( $prior ) {
 				throw new \RuntimeException( 'existing' );
+			}
+			if ( $scope && ! $this->portable ) {
+				throw new \RuntimeException( 'denied' );
 			}
 			$roots = array();
 			foreach ( $items as $name => $item ) {
@@ -20,6 +23,7 @@ final class Engine {
 			}
 			Vault::clean( $dir );
 			$s = array(
+				'portable' => null !== $scope, 'scope' => $scope, 'started' => gmdate( 'c' ),
 				'filter' => FileFilter::parse( $filter ), 'version' => 1, 'id' => bin2hex( random_bytes( 16 ) ), 'phase' => 'scan',
 				'paused' => false, 'error' => '', 'roots' => $roots, 'stack' => array(),
 				'files' => 0, 'total' => 0, 'done' => 0, 'bytes' => 0, 'parts' => 0,
@@ -33,12 +37,20 @@ final class Engine {
 
 	private static function summary( array $s ): array {
 		$s['revision'] ??= 0;
-		$fields = array( 'id', 'revision', 'phase', 'paused', 'error', 'files', 'total', 'done', 'bytes', 'parts', 'written', 'checked', 'skipped', 'examples' );
-		return array_intersect_key( $s, array_flip( $fields ) );
+		$fields = array( 'portable', 'package_size', 'id', 'revision', 'phase', 'paused', 'error', 'files', 'total', 'done', 'bytes', 'parts', 'written', 'checked', 'skipped', 'examples' );
+		$summary = array_intersect_key( $s, array_flip( $fields ) );
+		if ( ! empty( $s['portable'] ) ) {
+			$summary['tables'] = count( $s['scope']['tables'] );
+			$summary['groups'] = $s['scope']['groups'];
+		}
+		return $summary;
 	}
 
 	public function command( string $action, string $id = '', ?int $revision = null ): array {
 		return $this->vault->locked( function ( $dir, $s ) use ( $action, $id, $revision ) {
+			if ( ! empty( $s['portable'] ) && ! $this->portable ) {
+				throw new \RuntimeException( 'denied' );
+			}
 			if ( 'status' === $action ) {
 				return $s ? self::summary( $s ) : array( 'phase' => 'idle' );
 			}
@@ -58,6 +70,9 @@ final class Engine {
 			}
 			if ( 'pause' === $action || 'resume' === $action ) {
 				$s['paused'] = 'pause' === $action;
+				if ( 'review' === $s['phase'] && ! $s['paused'] ) {
+					$s['phase'] = 'capture';
+				}
 			} elseif ( 'tick' === $action && ! $s['paused'] ) {
 				$next = $s;
 				try {
@@ -65,18 +80,38 @@ final class Engine {
 					switch ( $next['phase'] ) {
 						case 'scan':
 							$this->inventory->page( $dir, $next, $deadline );
+							if ( ! empty( $next['portable'] ) && 'capture' === $next['phase'] ) {
+								$next['phase'] = 'review';
+								$next['paused'] = true;
+							}
 							break;
 						case 'capture':
 							$this->capture( $dir, $next, $deadline );
 							break;
 						case 'verify':
 							$this->verify( $dir, $next, $deadline );
+							if ( ! empty( $next['portable'] ) && 'ready' === $next['phase'] ) {
+								$next['files_finished'] = gmdate( 'c' );
+								$next['files_digest'] = hash_file( 'sha256', $dir . '/snapshot.ssk' );
+								$next['phase'] = 'database';
+							}
+							break;
+						case 'database':
+							$this->portable->database( $dir, $next );
+							break;
+						case 'package':
+							$this->portable->package( $dir, $next );
 							break;
 						default:
 							throw new \RuntimeException( 'invalid_state' );
 					}
 					$s = $next;
-				} catch ( \RuntimeException $e ) {
+				} catch ( \Throwable $e ) {
+					if ( in_array( $s['phase'], array( 'database', 'package' ), true ) ) {
+						$e = new \RuntimeException( 'database' === $s['phase'] ? 'database_failed' : 'package_error' );
+					} elseif ( ! $e instanceof \RuntimeException ) {
+						throw $e;
+					}
 					if ( 'io' === $e->getMessage() ) {
 						throw $e;
 					}
@@ -88,6 +123,9 @@ final class Engine {
 			}
 			++$s['revision'];
 			Vault::checkpoint( $dir, $s );
+			if ( ! empty( $s['portable'] ) && 'ready' === $s['phase'] ) {
+				Vault::release_staging( $dir );
+			}
 			return self::summary( $s );
 		} );
 	}
@@ -223,16 +261,21 @@ final class Engine {
 	}
 
 	public function download( string $id, callable $stream ): void {
-		$this->vault->locked( static function ( $dir, $s ) use ( $id, $stream ) {
+		$this->vault->locked( function ( $dir, $s ) use ( $id, $stream ) {
 			if ( ! $s || 'ready' !== $s['phase'] || ! hash_equals( $s['id'], $id ) ) {
 				throw new \RuntimeException( 'stale' );
 			}
-			$file = Vault::open( $dir . '/snapshot.ssk', 'rb' );
+			$bundle = ! empty( $s['portable'] );
+			if ( $bundle && ! $this->portable ) {
+				throw new \RuntimeException( 'denied' );
+			}
+			$file = Vault::open( $dir . ( $bundle ? '/site.ssk.zip' : '/snapshot.ssk' ), 'rb' );
+			$size = $bundle ? $s['package_size'] : $s['written'];
 			try {
-				if ( fstat( $file )['size'] !== $s['written'] ) {
+				if ( fstat( $file )['size'] !== $size ) {
 					throw new \RuntimeException( 'truncated' );
 				}
-				$stream( $file, $s['written'] );
+				$stream( $file, $size, $bundle );
 			} finally {
 				fclose( $file );
 			}

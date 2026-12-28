@@ -17,7 +17,7 @@ The .ssk file begins with ASCII `SITESKIFF-FILES/1` followed by LF. Each record 
 
 A file header contains name, size, offset, raw and codec. Offsets are uncompressed bytes starting at zero. The codec is store or a single raw DEFLATE stream. Already compressed media normally uses store. The last frame has end=true, files, bytes, parts and skipped, with no payload or trailing bytes. Empty files have a single empty frame. Empty directories and permissions are not recorded.
 
-This is the implemented SSF1 file-only format. The proposed SS1 portable site format and the older Quick ZIP manifest are separate. No compatibility with third-party archives is claimed. Keep the independent Python reader and existing fixtures when evolving the format.
+This is the implemented SSF1 file-only format. The [portable alpha transport](portable.md) wraps this stream and SSDB1 in a ZIP. Quick ZIP has a separate manifest. No compatibility with third-party archives is claimed. Keep the independent Python reader and existing fixtures when evolving the format.
 
 ## Worker coordination in 0.3
 

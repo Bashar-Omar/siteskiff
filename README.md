@@ -2,9 +2,9 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.3.0-alpha.1 · local file snapshots and InnoDB exports for single-site WordPress**
+**0.4.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
-Choose plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
+Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
 > Experimental. Use a disposable site with synthetic data. No site restore, encryption, cloud destination or server-to-server transfer yet. Keep an independent tested backup. Files may contain secrets.
 
@@ -19,6 +19,16 @@ python3 -m zipfile -c siteskiff.zip siteskiff
 ```
 
 Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
+
+## One portable download
+
+Open **Portable site**, review roots and tables, then scan for a measured file list. Approve capture after checking exclusions. The .ssk.zip holds two independently verifiable streams in numbered parts. Files and database rows have different capture times. Read the [portable guide](docs/portable.md) for limits, saved recipes and scope.
+
+```sh
+wp siteskiff plan --recipe=portable --user=ADMIN
+python3 tools/portable.py backup.ssk.zip
+python3 tools/portable.py backup.ssk.zip --unpack recovered
+```
 
 ## Export database tables
 
@@ -38,6 +48,6 @@ The reader checks structure and frame integrity. It cannot establish who created
 
 ## Requirements and scope
 
-Target WordPress 6.6+, 64-bit PHP 8.2+, single-site admin with manage_options, install_plugins and install_themes. Snapshots require consistent local storage, private writable storage outside the web root, file locking and atomic renames. ZipArchive is needed for Quick ZIP only. See [tested combinations](docs/usage.md#tested-combinations).
+Target WordPress 6.6+, 64-bit PHP 8.2+, single-site admin with manage_options, install_plugins and install_themes. Snapshots require consistent local storage, private writable storage outside the web root, file locking and atomic renames. ZipArchive is required for portable packages and Quick ZIP. Database access also requires the export capability and mysqli. See [tested combinations](docs/usage.md#tested-combinations).
 
 No account, subscription, telemetry or hosted service. GPL-2.0-or-later. Built with AI assistance and open to independent review.
