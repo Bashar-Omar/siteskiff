@@ -109,3 +109,10 @@
  .ss-lab .ss-columns{grid-template-columns:minmax(0,1fr)}
  .ss-lab :is(button,a){white-space:normal}
 }
+.ss-lab .ss-host{padding:16px 21px;background:#f7fbfa;border:1px solid #d3e3dc;border-radius:15px;margin-block:16px}
+.ss-lab .ss-host summary{font-size:15px;font-weight:700;cursor:pointer;color:#153f34}
+.ss-lab .ss-host p{margin-block:12px}
+.ss-lab .ss-host dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr));gap:10px}
+.ss-lab .ss-host dl div{padding:12px 15px;background:white;border:1px solid #d9e6e0;border-radius:11px}
+.ss-lab .ss-host dt{font-weight:700}.ss-lab .ss-host dd{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere}
+.ss-lab .ss-host-ok{color:#12614a}.ss-lab .ss-host-needed{color:#864311}

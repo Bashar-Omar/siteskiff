@@ -2,6 +2,8 @@
 
 ## 0.14.0-alpha.1 • 2026-12-29
 
+- Added per-workflow host checks, redacted read-only MCP requirements, encrypted remote audits and private SFTP identity and S3 CA settings.
+- Added opt-in Links and AVIF recovery with independent rollback. Existing plans stay on the original scope.
 - Added disposable WooCommerce and Elementor rehearsal jobs for both order storage modes.
 
 ## 0.13.0-alpha.1 • 2026-12-29

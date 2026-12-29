@@ -103,6 +103,12 @@ class RemoteTest(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
+    def test_requirements_redaction(self):
+        def fake(args, **kw):
+            self.assertEqual(args[-1], "doctor")
+            return subprocess.CompletedProcess(args, 0, b'{"checks":{"drive":{"passed":false,"key":"hidden"},"portable":{"passed":true},"arbitrary":{"passed":true}}}')
+        self.assertEqual(query(self.dir, 1, "requirements", fake), {"drive":False, "portable":True})
+
     def test_read_only(self):
         def fake(args, **kw):
             self.assertEqual(args[-1], "status")

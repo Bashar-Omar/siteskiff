@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 
 COMMANDS = {
+    "requirements": ("doctor", ()),
     "storage": ("doctor", ("zip", "zlib", "storage", "free", "busy")),
     "progress": ("status", ("phase", "paused", "files", "done", "total", "bytes", "checked")),
     "recovery": ("history-status", ("generations", "next")),
@@ -19,6 +20,11 @@ def query(site, user, name, run=subprocess.run):
                        capture_output=True, check=True, stdin=subprocess.DEVNULL, timeout=45)
         data = json.loads(response.stdout)
         safe = {key: data[key] for key in visible if key in data and type(data[key]) in (bool, int)}
+        if name == "requirements" and isinstance(data.get("checks"), dict):
+            for feature in ("snapshot", "portable", "upload", "peer_pull", "drive", "selective_cli"):
+                entry = data["checks"].get(feature)
+                if isinstance(entry, dict) and type(entry.get("passed")) is bool:
+                    safe[feature] = entry["passed"]
         if "phase" in visible and data.get("phase") in PHASES:
             safe["phase"] = data["phase"]
         if name == "recovery" and isinstance(data.get("drill"), dict):

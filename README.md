@@ -16,7 +16,7 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
-## Install
+Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.\n\n## Install
 
 From the repository root, build the plugin archive, then upload **siteskiff.zip** in Plugins → Add Plugin → Upload Plugin. Alternatively, copy the inner siteskiff directory into wp-content/plugins. The repository archive includes tools and documentation and is not the installation ZIP.
 

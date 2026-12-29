@@ -64,8 +64,8 @@ final class JobController {
 			$vault = $this->vault();
 			$path = $vault->directory();
 			$vault->locked( static function ( $dir ) {
-				$tmp = $dir . '/probe';
-				$f = Vault::open( $tmp, 'w+b' );
+				$tmp = $dir . '/probe-' . bin2hex( random_bytes( 8 ) );
+				$f = Vault::open( $tmp, 'x+b' );
 				try {
 					Vault::write( $f, 'ok' );
 					Vault::sync( $f );
@@ -84,6 +84,7 @@ final class JobController {
 		} catch ( \Throwable $e ) {
 			$info['busy'] = 'busy' === $e->getMessage();
 		}
+		$info['checks'] = HostChecks::inspect( $info );
 		return $info;
 	}
 

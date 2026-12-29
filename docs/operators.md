@@ -40,3 +40,9 @@ Only the selected tools appear. Choose storage, progress or recovery. No site, c
 Use python3 tools/remote.py audit CONFIG RECEIPT to perform an independent, full download and digest verification in a temporary directory. The command retains no downloaded archive and does not test the private recovery key. Provide the original private receipt from a trusted source. Budget local space for the full download. To test decryption, fetch into a fresh private path and use the offline SSX reader.
 
 SFTP configurations can specify identity_file as an absolute path to a private operator-owned key with no group or other permissions. The pinned known_hosts file is still required. S3 configurations can specify ca_file for a dedicated private CA certificate. Certificate and hostname verification remain enabled. Run against private test storage. A signed-in session with write access is unnecessary for audit or fetch.
+
+## Local prerequisites
+
+Tools → SiteSkiff → Host requirements and wp siteskiff doctor report prerequisites for snapshots, portable packages, archive uploads, receiving transfers, Drive and selective CLI recovery. These checks do not contact a remote peer or provider. A pass does not guarantee that a token works, a network route resolves, storage fits or a restore is safe. The existing private storage probe checks a write and read under a lock. A busy job can temporarily prevent it.
+
+The optional requirements capability on tools/assistant_server.py returns only the six Boolean outcomes. Add requirements to the operator's explicit --allow list to expose it. Remove it and restart the local bridge to revoke access. No job, approval token, path, domain, recovery key, credential, table, log or customer record is returned.

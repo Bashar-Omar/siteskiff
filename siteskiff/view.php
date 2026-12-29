@@ -18,6 +18,7 @@ $arabic = \SiteSkiff\Language::arabic();
 		<?php endforeach; ?>
 	<?php endif; ?>
 </nav>
+<?php require __DIR__ . '/host-view.php'; ?>
 <?php require __DIR__ . '/portable-view.php'; ?>
 <?php require __DIR__ . '/import-view.php'; ?>
 <?php require __DIR__ . '/peer-view.php'; ?>

@@ -52,9 +52,23 @@ s3)
   MINIO_ROOT_PASSWORD=$(openssl rand -hex 32)
   export MINIO_ROOT_PASSWORD
   export AWS_ACCESS_KEY_ID="$MINIO_ROOT_USER" AWS_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD" AWS_DEFAULT_REGION=us-east-1
-  docker run -d --name "$name" --user "$(id -u):$(id -g)" -p 127.0.0.1:19900:9000 \
-    -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -v "$work/certs:/certs:ro" \
-    minio/minio:RELEASE.2025-04-22T22-12-26Z server --certs-dir /certs /tmp/bucket >/dev/null
+  # Public upstream distribution. Fall back to the matching pinned source tree.
+  image=quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+  if docker pull "$image" >"$work/pull.log" 2>&1; then
+    docker run -d --name "$name" --user "$(id -u):$(id -g)" -p 127.0.0.1:19900:9000 \
+      -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -v "$work/certs:/certs:ro" \
+      "$image" server --certs-dir /certs /tmp/bucket >/dev/null
+  else
+    echo "Building pinned object server from source"
+    ref=0d7408fc9969caf07de6a8c3a84f9fbb10a6739e
+    git init -q "$work/source"
+    git -C "$work/source" fetch -q --depth=1 https://github.com/minio/minio.git "$ref"
+    git -C "$work/source" checkout -q --detach "$ref"
+    test "$(git -C "$work/source" rev-parse HEAD)" = "$ref"
+    (cd "$work/source" && go build -o "$work/minio" .)
+    "$work/minio" server --address 127.0.0.1:19900 --console-address 127.0.0.1:19901 --certs-dir "$work/certs" "$work/bucket" >"$work/object.log" 2>&1 &
+    server=$!
+  fi
   export ENDPOINT=https://127.0.0.1:19900
   export CERT="$work/certs/public.crt"
   curl --retry 10 --retry-connrefused --retry-delay 1 --cacert "$CERT" -fsS "$ENDPOINT/minio/health/ready"
