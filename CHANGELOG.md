@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.14.0-alpha.1 • 2026-12-29\n\n- Added disposable WooCommerce and Elementor rehearsal jobs for both order storage modes.
+
 ## 0.13.0-alpha.1 • 2026-12-29
 
 - Added workspace budgeting, signed progress reports, elapsed time and peak memory to replica operations.
