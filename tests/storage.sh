@@ -2,12 +2,15 @@
 # Local disposable endpoints only. No host account settings or outside buckets are changed.
 set -euo pipefail
 umask 077
-work=$(mktemp -d /tmp/ssk-XXXXXXXX)
+work=$(mktemp -d "$HOME/ssk-XXXXXXXX")
 name="ssk-storage-$(openssl rand -hex 6)"
 server=
 cleanup() {
   if test -n "$server"; then kill "$server" || true; wait "$server" || true; fi
   if test "$1" = s3; then docker rm -f "$name" >/dev/null 2>&1 || true; fi
+  if test -s "$work/log"; then
+    grep -E 'refused|bad ownership|not allowed|Failed|fatal|Permission denied|not permitted|invalid user|error:' "$work/log" | cut -c1-125 || true
+  fi
   rm -rf "$work"
 }
 case "$1" in
@@ -26,6 +29,7 @@ AuthorizedKeysFile $work/reader.pub
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 AuthenticationMethods publickey
+LogLevel VERBOSE
 AllowUsers $(id -un)
 PermitRootLogin no
 DisableForwarding yes

@@ -142,6 +142,7 @@ jobs:
       - name: Verify encrypted OpenSSH recovery with disposable keys
         run: bash tests/storage.sh sftp
       - name: Verify encrypted object recovery over TLS
+        if: ${{ !cancelled() }}
         run: |
           python3 -m venv "$RUNNER_TEMP/boto"
           source "$RUNNER_TEMP/boto/bin/activate"

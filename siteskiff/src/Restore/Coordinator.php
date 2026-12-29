@@ -35,7 +35,13 @@ final class Coordinator {
 			$path = $dir . '/' . $key . '.bin';
 			Tables::guard( ! is_link( $path ) && hash_file( 'sha256', $path ) === $stream['sha256'], 'invalid_package' );
 		}
+		$links = $options['include-links'] ?? false;
+		$avif = $options['include-avif'] ?? false;
+		Tables::guard( is_bool( $links ) && is_bool( $avif ) &&
+			( ! $links || ( 'images' !== $scope && current_user_can( 'manage_links' ) ) ) &&
+			( ! $avif || 'content' !== $scope ), 'scope' );
 		$s['plan'] = array(
+			'links' => $links, 'avif' => $avif,
 			'scope' => $scope, 'token' => bin2hex( random_bytes( 8 ) ), 'owner' => get_current_user_id(),
 			'expires' => time() + 1800, 'database' => null, 'images' => array(),
 			'uploads' => wp_get_upload_dir()['basedir'], 'database_id' => hash( 'sha256', DB_HOST . '|' . DB_NAME ),
@@ -58,8 +64,9 @@ final class Coordinator {
 		$p = $s['plan'];
 		Tables::guard( $s['target'] === Controller::target() && $p['owner'] === get_current_user_id() &&
 			$p['uploads'] === wp_get_upload_dir()['basedir'] && $p['database_id'] === hash( 'sha256', DB_HOST . '|' . DB_NAME ), 'destination_changed' );
-		$this->tables = 'images' === $p['scope'] ? null : new Tables( $this->db, $s['target']['prefix'], $p['token'] );
-		$this->images = $cleanup || 'content' === $p['scope'] ? null : new Images( $p['uploads'], $dir );
+		Tables::guard( empty( $p['links'] ) || current_user_can( 'manage_links' ), 'links_capability' );
+		$this->tables = 'images' === $p['scope'] ? null : new Tables( $this->db, $s['target']['prefix'], $p['token'], ! empty( $p['links'] ) );
+		$this->images = $cleanup || 'content' === $p['scope'] ? null : new Images( $p['uploads'], $dir, ! empty( $p['avif'] ) );
 	}
 
 	private function verify( array $s, string $mode ): void {
@@ -140,6 +147,7 @@ final class Coordinator {
 			'rows' => array_sum( array_column( $db['after'] ?? array(), 0 ) ),
 			'url_matches' => $db['rewritten'] ?? 0, 'images' => count( $p['images'] ?? array() ),
 			'checks' => $s['checks'] ?? array(), 'journal' => $s['journal'] ?? array(),
+			'links' => ! empty( $p['links'] ), 'avif' => ! empty( $p['avif'] ),
 			'identity' => 'destination_users_preserved',
 		);
 	}

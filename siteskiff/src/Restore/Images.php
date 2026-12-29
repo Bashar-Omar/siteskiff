@@ -7,13 +7,14 @@ defined( 'ABSPATH' ) || exit;
 
 /** A narrow image scope. Every output is confined to an existing uploads root. */
 final class Images {
-	public function __construct( private string $root, private string $dir ) {
+	public function __construct( private string $root, private string $dir, private bool $avif = false ) {
 		Tables::guard( $root && ! is_link( $root ) && realpath( $root ) === $root && is_writable( $root ) &&
 			stat( $root )['dev'] === stat( $dir )['dev'], 'uploads_volume' );
 	}
 
 	private function resolve( string $name, bool $create = false ): string {
-		Tables::guard( preg_match( '~^[0-9]{4}/(?:0[1-9]|1[0-2])/[a-zA-Z0-9_-]{1,180}\.(?:png|jpe?g|gif|webp)$~iD', $name ), 'image_path' );
+		Tables::guard( preg_match( '~^[0-9]{4}/(?:0[1-9]|1[0-2])/[a-zA-Z0-9_-]{1,180}\.(?:png|jpe?g|gif|webp|avif)$~iD', $name ), 'image_path' );
+		Tables::guard( $this->avif || ! str_ends_with( strtolower( $name ), '.avif' ), 'image_scope' );
 		$path = $this->root;
 		foreach ( explode( '/', dirname( $name ) ) as $part ) {
 			$path .= '/' . $part;
@@ -31,10 +32,13 @@ final class Images {
 	public function prepare( array $m ): array {
 		$images = array();
 		$stream = function ( $name, $offset, $size, $data ) use ( &$images ) {
-			if ( ! preg_match( '~^uploads/([0-9]{4}/(?:0[1-9]|1[0-2])/[a-zA-Z0-9_-]{1,180}\.(png|jpe?g|gif|webp))$~iD', $name, $match ) ) {
+			if ( ! preg_match( '~^uploads/([0-9]{4}/(?:0[1-9]|1[0-2])/[a-zA-Z0-9_-]{1,180}\.(png|jpe?g|gif|webp|avif))$~iD', $name, $match ) ) {
 				return;
 			}
 			[ , $relative, $ext ] = $match;
+			if ( 'avif' === strtolower( $ext ) && ! $this->avif ) {
+				return;
+			}
 			$index = count( $images );
 			Tables::guard( $index < 20000 && $size <= 67108864, 'image_limit' );
 			$next = $this->dir . "/new-$index";

@@ -8,7 +8,12 @@ defined( 'ABSPATH' ) || exit;
 final class Tables {
 	public const GROUP = array( 'posts', 'postmeta', 'terms', 'termmeta', 'term_taxonomy', 'term_relationships', 'comments', 'commentmeta' );
 
-	public function __construct( private \mysqli $db, private string $prefix, private string $token ) {
+	private array $group = self::GROUP;
+
+	public function __construct( private \mysqli $db, private string $prefix, private string $token, private bool $links = false ) {
+		if ( $links ) {
+			$this->group[] = 'links';
+		}
 		self::guard( preg_match( '/^[a-zA-Z0-9_]{1,32}$/D', $prefix ) && preg_match( '/^[a-f0-9]{16}$/D', $token ), 'identifier' );
 		self::guard( $db->set_charset( 'utf8mb4' ), 'charset' );
 		$this->query( "SET SESSION time_zone = '+00:00'" );
@@ -29,7 +34,7 @@ final class Tables {
 	}
 
 	private function name( string $key, string $slot ): string {
-		$i = array_search( $key, self::GROUP, true );
+		$i = array_search( $key, $this->group, true );
 		self::guard( false !== $i && in_array( $slot, array( 'live', 'shadow', 'copy', 'prior' ), true ), 'identifier' );
 		return 'live' === $slot ? $this->prefix . $key : $this->prefix . 'ss_' . $this->token . '_' . $slot . $i;
 	}
@@ -67,7 +72,7 @@ final class Tables {
 	/** Deterministic fingerprints include schema, primary-key order, nulls and binary strings. */
 	public function fingerprint( string $slot ): array {
 		$result = array();
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			$name = $this->name( $key, $slot );
 			[ , $keys, $ddl ] = $this->schema( $name );
 			$hash = hash_init( 'sha256' );
@@ -92,7 +97,7 @@ final class Tables {
 	public function prepare( string $dir, array $state ): array {
 		$this->commerce_guard( $state );
 		$m = $state['manifest'];
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			self::guard( in_array( $state['prefix'] . $key, $m['scope']['tables'], true ), 'dependencies' );
 			$name = $this->name( $key, 'live' );
 			self::guard( ! $this->query( "SELECT 1 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='$name' LIMIT 1" )->num_rows, 'triggers' );
@@ -102,7 +107,7 @@ final class Tables {
 			}
 		}
 		$before = $this->fingerprint( 'live' );
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			$live = $this->name( $key, 'live' );
 			$copy = $this->name( $key, 'copy' );
 			$next = $this->name( $key, 'shadow' );
@@ -115,7 +120,7 @@ final class Tables {
 		$insert = null;
 		$on_schema = function ( $key, $columns, $schema ) use ( &$insert ) {
 			$insert = null;
-			if ( ! in_array( $key, self::GROUP, true ) ) {
+			if ( ! in_array( $key, $this->group, true ) ) {
 				return;
 			}
 			$name = $this->name( $key, 'shadow' );
@@ -150,23 +155,27 @@ final class Tables {
 		$posts = $this->name( 'posts', 'shadow' );
 		$users = $this->prefix . 'users';
 		self::guard( ! $this->query( "SELECT 1 FROM $posts p LEFT JOIN $users u ON p.post_author=u.ID WHERE p.post_author<>0 AND u.ID IS NULL LIMIT 1" )->num_rows, 'authors' );
+		if ( $this->links ) {
+			$links = $this->name( 'links', 'shadow' );
+			self::guard( ! $this->query( "SELECT 1 FROM $links l LEFT JOIN $users u ON l.link_owner=u.ID WHERE l.link_owner<>0 AND u.ID IS NULL LIMIT 1" )->num_rows, 'link_owner' );
+		}
 		return compact( 'before', 'after' ) + array( 'rewritten' => $rewrite->old );
 	}
 
 	public function switched(): bool {
 		$prior = 0;
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			$old = $this->exists( $this->name( $key, 'prior' ) );
 			self::guard( $this->exists( $this->name( $key, 'live' ) ) && $old !== $this->exists( $this->name( $key, 'shadow' ) ), 'ambiguous' );
 			$prior += (int) $old;
 		}
-		self::guard( ! $prior || count( self::GROUP ) === $prior, 'ambiguous' );
+		self::guard( ! $prior || count( $this->group ) === $prior, 'ambiguous' );
 		return (bool) $prior;
 	}
 
 	public function swap( bool $forward ): void {
 		$changes = array();
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			$live = $this->name( $key, 'live' );
 			$prior = $this->name( $key, 'prior' );
 			$next = $this->name( $key, 'shadow' );
@@ -176,7 +185,7 @@ final class Tables {
 	}
 
 	public function cleanup( bool $released ): void {
-		foreach ( self::GROUP as $key ) {
+		foreach ( $this->group as $key ) {
 			foreach ( array( 'copy', $released ? 'prior' : 'shadow' ) as $slot ) {
 				$this->query( 'DROP TABLE IF EXISTS ' . $this->name( $key, $slot ) );
 			}

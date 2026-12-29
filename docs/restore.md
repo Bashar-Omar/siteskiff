@@ -66,3 +66,16 @@ wp siteskiff restore release --offline --plan="$PLAN" --confirm="$HOST" --user=A
 ```
 
 After cleanup the private import returns to inspected status. Remove it when finished. Storage migration, salt rotation and deactivation during an open plan can strand recovery data.
+
+## Optional components in 0.14
+
+Two flags are available **only when preparing**. Neither broadens existing plans. Both selections are part of the digest. Review the exact staged table count, image count and flags before approving. Use only trusted synthetic archives on isolated hosts.
+
+- **--include-links** adds the WordPress Links table to content or both. It requires a complete nine-table group and the manage_links capability on the destination. Restore is refused when the link manager is disabled. The destination must already support this feature. Nonzero link owners must exist. Review account identities manually. Link URL, image, RSS, description and note fields participate in URL mapping. The extra table participates in staging, grouped switch, verification and rollback.
+- **--include-avif** adds AVIF to images or both. The same date-based path restrictions, MIME checks, limits, staging and prior-image backups apply. Test the host image reader and web server type support. Header recognition alone cannot guarantee valid or safe content.
+
+~~~sh
+wp siteskiff restore prepare --scope=both --include-links --include-avif --trusted --offline --user=ADMIN
+~~~
+
+Use the usual independent approval and emergency rollback procedure above. Do not downgrade the plugin or recovery tooling during an extended plan.

@@ -30,12 +30,19 @@ try {
 			$created[] = $name;
 		}
 	}
+	foreach ( array( $from, $to ) as $prefix ) {
+		$db->query( "CREATE TABLE {$prefix}links (link_id INT PRIMARY KEY, link_owner INT, link_url TEXT) ENGINE=InnoDB" );
+		$created[] = $prefix . 'links';
+	}
+	$db->query( "INSERT INTO {$from}links VALUES (1,1,'https://old.example/guide')" );
+	$db->query( "INSERT INTO {$to}links VALUES (2,1,'original')" );
 	$db->query( "CREATE TABLE {$to}users (ID INT PRIMARY KEY)" );
 	$created[] = $to . 'users';
 	$db->query( "INSERT INTO {$to}users VALUES (1)" );
 	$db->query( "INSERT INTO {$from}posts VALUES (1,1,'post','https://old.example/story')" );
 	$db->query( "INSERT INTO {$to}posts VALUES (2,1,'post','original')" );
 	$tables = array_map( static fn( $key ) => $from . $key, Tables::GROUP );
+	$tables[] = $from . 'links';
 	$fp = fopen( $dir . '/database.bin', 'xb' );
 	$receipt = ( new Capture( $db, $from ) )->export( $tables, $fp );
 	fclose( $fp );
@@ -47,7 +54,7 @@ try {
 		),
 	);
 	$partial = $state;
-	array_pop( $partial['manifest']['scope']['tables'] );
+	array_shift( $partial['manifest']['scope']['tables'] );
 	try {
 		$t->prepare( $dir, $partial );
 		throw new LogicException( 'Incomplete table set accepted' );
@@ -61,6 +68,15 @@ try {
 	check_state( 'https://new.example/story' === $db->query( "SELECT post_content FROM {$to}posts" )->fetch_row()[0] );
 	$t->swap( false );
 	check_state( ! $t->switched() && $plan['before'] === $t->fingerprint( 'live' ) );
+	check_state( 'original' === $db->query( "SELECT link_url FROM {$to}links" )->fetch_row()[0] );
+	$t->cleanup( false );
+	$t = new Tables( $db, $to, $token, true );
+	$extended = $t->prepare( $dir, $state );
+	check_state( 9 === count( $extended['after'] ) );
+	$t->swap( true );
+	check_state( 'https://new.example/guide' === $db->query( "SELECT link_url FROM {$to}links" )->fetch_row()[0] );
+	$t->swap( false );
+	check_state( 'original' === $db->query( "SELECT link_url FROM {$to}links" )->fetch_row()[0] );
 	echo "PASS selective content dependencies, private shadows, switch and rollback\n";
 } finally {
 	$t->cleanup( false );

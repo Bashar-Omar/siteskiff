@@ -12,6 +12,7 @@ if ( OrderUtil::custom_orders_table_usage_is_enabled() !== ( 'hpos' === $mode ) 
 }
 echo 'Store ' . WC_VERSION . ' / ' . $mode . ' / Elementor ' . ELEMENTOR_VERSION . "\n";
 if ( 'ssk_source' === DB_NAME ) {
+	update_option( 'ssk_fixture_url', array( 'url' => home_url( '/sample/' ) ) );
 	$product = new WC_Product_Simple();
 	$product->set_name( 'Sample' );
 	$product->set_regular_price( '125' );

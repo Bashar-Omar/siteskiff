@@ -131,6 +131,7 @@ final class Rewrite {
 	public function row( string $logical, array $row, string $prefix, bool $strict = false ): array {
 		$fields = match ( $logical ) {
 			'posts' => array( 'post_content', 'post_excerpt', 'post_content_filtered' ),
+			'links' => array( 'link_url', 'link_image', 'link_rss', 'link_description', 'link_notes' ),
 			'comments' => array( 'comment_content', 'comment_author_url' ),
 			'term_taxonomy' => array( 'description' ),
 			'options' => array( 'option_value' ),
