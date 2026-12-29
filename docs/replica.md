@@ -59,3 +59,19 @@ Core runtime paths, plugins, MU plugins, themes, languages and local uploads are
 Cron, rewrite caches, session tokens, application passwords, reset keys, pending signups, transients and SiteSkiff control state are excluded or cleared. Recreate integrations separately. No DNS, TLS, web publication, external storage or provider credentials are provisioned.
 
 If safe resume is unavailable, leave the incomplete database and folder isolated. No automatic database deletion occurs. Retain the source as the working installation, revoke the dedicated clone account, review the private receipt and have the operator discard only the dedicated disposable resources. Retry with a new empty database and folder. Never merge pending output into an existing site.
+
+## Capacity and interruption recovery
+
+The plan reports workspace_free, workspace_estimate, database_allocated and fits in capacity. Values are in bytes. The workspace estimate includes one 4 KiB allowance per file and 16 MiB of reserve. Database allocation is an estimate from server metadata. Independently budget space for database copies, indexes, transactions, temp files and logs, including when they share the same disk. Recheck quotas at the host. A low reading or a short write stops publication. Remove leftover part files only after isolating the workspace and stopping workers.
+
+To monitor a new 0.13 run, use the same account and original map. This reads signed operational metadata without acquiring a competing writer lock. It does not prove that a worker is alive or that a copy is intact. Use verify for the latter before boot.
+
+~~~sh
+wp siteskiff replica status --map=/private/skiff/map.json --user=NETWORK_ADMIN
+~~~
+
+The phase is pending, finalizing or ready. The report omits the approval token and individual table names. The command reports elapsed_ms inside the replica operation and peak_php_bytes for the PHP process. A partial 0.12 copy has no signed started.json, so status requires a new run. Finish existing jobs on their original version.
+
+Prepared insert batches target at most 128 rows, 8,192 bound values and 256 KiB or half the server packet limit. An oversized individual row still needs to fit one packet and PHP memory. Transactions remain per table. The signed journal permits sequence recovery for the expected empty in-flight table if its definition otherwise matches. A pending configuration from a completed seal must match the original signed receipt. A changed file, table, schema or configuration blocks publication. Treat such a workspace as quarantined.
+
+The final pass reads a fresh consistent snapshot of transformed rows and repeats file inventories. This detects persistent changes in scope. No pass makes database and filesystem reads atomic together. Keep all independent writers stopped until the copy has been verified.

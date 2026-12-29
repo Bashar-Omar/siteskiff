@@ -46,7 +46,7 @@ final class PrivateFile {
 		$fp = @fopen( $path, 'xb' );
 		self::check( (bool) $fp, 'output' );
 		try {
-			self::check( chmod( $path, 0600 ) && fwrite( $fp, $json ) === strlen( $json ) && fflush( $fp ), 'output' );
+			self::check( chmod( $path, 0600 ) && fwrite( $fp, $json ) === strlen( $json ) && fflush( $fp ) && fsync( $fp ), 'output' );
 		} catch ( \Throwable $e ) {
 			unlink( $path );
 			throw $e;

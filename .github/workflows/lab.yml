@@ -62,3 +62,38 @@ jobs:
         timeout-minutes: 2
         env:
           SSK_TEST_PASSWORD: siteskiff-fixture
+  minimum:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable
+          MYSQL_DATABASE: ssk_test
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pdisposable"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.2'
+          extensions: mysqli, zip, sodium, curl, mbstring
+          coverage: none
+          tools: wp-cli:2.12.0
+      - name: Verify MySQL replica and selective recovery
+        env:
+          SSK_TEST_PORT: 3307
+          SSK_TEST_PASSWORD: disposable
+        run: |
+          php tests/replica.php
+          php tests/restore.php
+      - name: Install, export and boot a separate WordPress 6.6 copy
+        run: bash tests/wordpress.sh

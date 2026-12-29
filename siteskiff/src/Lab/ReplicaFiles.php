@@ -29,6 +29,30 @@ final class ReplicaFiles {
 		}
 	}
 
+	private static function copyFile( string $source, string $dest, string $workspace, string $digest ): void {
+		$size = filesize( $source );
+		PrivateFile::check( false !== $size, 'file_size' );
+		ReplicaSpace::requireBytes( $workspace, $size );
+		$temp = $workspace . '/part-' . bin2hex( random_bytes( 12 ) );
+		$input = @fopen( $source, 'rb' );
+		PrivateFile::check( false !== $input, 'read_file' );
+		$output = @fopen( $temp, 'xb' );
+		try {
+			PrivateFile::check( $output && chmod( $temp, 0600 ) && $size === @stream_copy_to_stream( $input, $output )
+				&& @fflush( $output ) && @fsync( $output ), 'write_failed' );
+			PrivateFile::check( hash_file( 'sha256', $temp ) === $digest && ! file_exists( $dest )
+				&& ! is_link( $dest ) && rename( $temp, $dest ), 'file_commit' );
+		} finally {
+			fclose( $input );
+			if ( $output ) {
+				fclose( $output );
+				if ( is_file( $temp ) && ! is_link( $temp ) ) {
+					unlink( $temp );
+				}
+			}
+		}
+	}
+
 	public static function inventory( string $root, bool $filter, ?string $copy = null, bool $resume = false ): array {
 		$hash = hash_init( 'sha256' );
 		$bytes = $files = 0;
@@ -45,16 +69,7 @@ final class ReplicaFiles {
 				} elseif ( $directory ) {
 					PrivateFile::check( mkdir( $dest, 0700 ), 'mkdir' );
 				} else {
-					$input = fopen( $source, 'rb' );
-					$temp = dirname( $copy, 2 ) . '/part-' . bin2hex( random_bytes( 12 ) );
-					$output = fopen( $temp, 'xb' );
-					try {
-						PrivateFile::check( chmod( $temp, 0600 ) && filesize( $source ) === stream_copy_to_stream( $input, $output ) && fflush( $output ), 'copy' );
-					} finally {
-						fclose( $input );
-						fclose( $output );
-					}
-					PrivateFile::check( ! file_exists( $dest ) && rename( $temp, $dest ), 'file_commit' );
+					self::copyFile( $source, $dest, dirname( $copy, 2 ), $digest );
 				}
 			}
 			hash_update( $hash, $path . "\0" . $digest . "\0" );

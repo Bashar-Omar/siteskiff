@@ -29,8 +29,8 @@ final class ReplicaPanel {
 	public static function assets(): void {
 		if ( self::allowed() ) {
 			$entry = dirname( __DIR__ ) . '/siteskiff.php';
-			wp_enqueue_style( 'siteskiff-routes', plugins_url( 'routes.css', $entry ), array(), '0.12.0' );
-			wp_enqueue_script( 'siteskiff-routes', plugins_url( 'routes.js', $entry ), array(), '0.12.0', true );
+			wp_enqueue_style( 'siteskiff-routes', plugins_url( 'routes.css', $entry ), array(), '0.13.0' );
+			wp_enqueue_script( 'siteskiff-routes', plugins_url( 'routes.js', $entry ), array(), '0.13.0', true );
 		}
 	}
 

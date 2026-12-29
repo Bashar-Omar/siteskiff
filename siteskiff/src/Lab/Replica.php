@@ -6,6 +6,15 @@ defined( 'ABSPATH' ) || exit;
 /** Offline operator workflow. This code never switches the source installation. */
 final class Replica {
 	public static function run( string $action, array $options ): array {
+		$start = hrtime( true );
+		$result = self::execute( $action, $options );
+		return $result + array(
+			'elapsed_ms' => (int) round( ( hrtime( true ) - $start ) / 1000000 ),
+			'peak_php_bytes' => memory_get_peak_usage( true ),
+		);
+	}
+
+	private static function execute( string $action, array $options ): array {
 		global $wpdb;
 		PrivateFile::authorize();
 		if ( 'health' === $action ) {
@@ -13,7 +22,7 @@ final class Replica {
 		}
 		PrivateFile::check( is_multisite() ? is_main_network() && is_plugin_active_for_network( 'siteskiff/siteskiff.php' ) :
 			current_user_can( 'install_plugins' ) && current_user_can( 'install_themes' ), 'replica_admin' );
-		PrivateFile::check( in_array( $action, array( 'plan', 'build', 'resume', 'verify' ), true ), 'action' );
+		PrivateFile::check( in_array( $action, array( 'plan', 'build', 'resume', 'verify', 'status' ), true ), 'action' );
 		PrivateFile::check( ABSPATH . 'wp-content' === WP_CONTENT_DIR && WP_PLUGIN_DIR === WP_CONTENT_DIR . '/plugins'
 			&& ! defined( 'UPLOADS' ) && ! defined( 'CUSTOM_USER_TABLE' ) && ! defined( 'CUSTOM_USER_META_TABLE' )
 			&& ! get_site_option( 'ms_files_rewriting' ), 'custom_layout' );
@@ -24,6 +33,9 @@ final class Replica {
 		$dir = dirname( $path ) . '/' . $map['folder'];
 		$stage = $dir . '/pending';
 		$ready = $dir . '/ready';
+		if ( 'status' === $action ) {
+			return self::status( $dir, $map );
+		}
 		$db = new ReplicaStore( $map['database'], $wpdb->base_prefix, $map['sites'] );
 		$db->lock();
 		if ( 'verify' === $action ) {
@@ -53,6 +65,7 @@ final class Replica {
 		);
 		$plan = hash_hmac( 'sha256', serialize( $record ), wp_salt( 'nonce' ) );
 		$summary = array(
+			'capacity' => ReplicaSpace::report( dirname( $path ), $files, $db->allocatedBytes() ),
 			'plan' => $plan, 'database' => $map['database'], 'folder' => $map['folder'], 'sites' => $map['sites'],
 			'files' => $files['files'], 'bytes' => $files['bytes'], 'tables' => count( $tables ), 'rows' => array_sum( array_column( $tables, 'rows' ) ),
 		);
@@ -65,8 +78,12 @@ final class Replica {
 		PrivateFile::check( is_string( $batch ) && preg_match( '/^[1-9][0-9]{0,6}$/D', $batch ), 'batch' );
 		$config = self::configuration( $record );
 		if ( ! $resume ) {
+			PrivateFile::check( $summary['capacity']['fits'], 'low_space' );
 			PrivateFile::check( mkdir( $dir, 0700 ) && mkdir( $stage, 0700 ) && mkdir( $stage . '/public', 0700 ), 'workspace' );
-			PrivateFile::write( $dir . '/started.json', $summary );
+			ReplicaJournal::write( $dir . '/started.json', array(
+				'actor' => get_current_user_id(), 'source' => DB_NAME, 'root' => $dir, 'map' => $map,
+				'plan' => $plan, 'tables' => count( $tables ), 'started' => time(),
+			) );
 		}
 		$journal = new ReplicaJournal( $dir, $plan, $resume );
 		PrivateFile::check( ReplicaFiles::inventory( ABSPATH, true, $stage . '/public/', $resume ) === $files
@@ -75,20 +92,63 @@ final class Replica {
 		if ( $done < count( $tables ) ) {
 			return $summary + array( 'ready' => false, 'completed' => $done, 'remaining' => count( $tables ) - $done );
 		}
+		ReplicaSpace::requireBytes( $dir, 0 );
+		clearstatcache( true );
+		PrivateFile::check( ReplicaFiles::inventory( ABSPATH, true ) === $files, 'source_drift' );
+		PrivateFile::check( ReplicaFiles::inventory( $stage . '/public/', false ) === $files, 'file_drift' );
+		$db->assertUnchanged( $tables );
 		PrivateFile::check( $tables === $db->scan( false ), 'table_mismatch' );
-		// Publish the configuration only after verifying all data. Replace only our pending config.
-		$temp = $dir . '/config-' . bin2hex( random_bytes( 12 ) );
-		$fp = fopen( $temp, 'xb' );
-		try {
-			PrivateFile::check( chmod( $temp, 0600 ) && fwrite( $fp, $config ) === strlen( $config ) && fflush( $fp ), 'config' );
-		} finally {
-			fclose( $fp );
-		}
-		PrivateFile::check( ! is_link( $stage . '/wp-config.php' ) && rename( $temp, $stage . '/wp-config.php' ), 'config' );
-		$receipt = $record + array( 'config' => hash( 'sha256', $config ), 'plan' => $plan );
-		ReplicaJournal::write( $dir . '/receipt.json', $receipt );
+		self::seal( $dir, $record, $plan, $config );
 		PrivateFile::check( ! file_exists( $ready ) && ! is_link( $ready ) && rename( $stage, $ready ), 'promotion' );
 		return $summary + array( 'ready' => true );
+	}
+
+	private static function status( string $dir, array $map ): array {
+		PrivateFile::check( ! is_link( $dir ) && is_dir( $dir ), 'workspace' );
+		$run = ReplicaJournal::read( $dir . '/started.json' );
+		PrivateFile::check( $run['actor'] === get_current_user_id() && $run['source'] === DB_NAME
+			&& $run['root'] === $dir && $run['map'] === $map, 'context' );
+		$progress = ReplicaJournal::read( $dir . '/progress.json' );
+		PrivateFile::check( $progress['plan'] === $run['plan'], 'changed_plan' );
+		$ready = is_dir( $dir . '/ready' ) && ! is_link( $dir . '/ready' );
+		if ( $ready ) {
+			$receipt = ReplicaJournal::read( $dir . '/receipt.json' );
+			PrivateFile::check( $receipt['plan'] === $run['plan'], 'receipt' );
+		}
+		return array(
+			'phase' => $ready ? 'ready' : ( $progress['done'] === $run['tables'] ? 'finalizing' : 'pending' ),
+			'completed' => $progress['done'], 'total' => $run['tables'], 'table_in_flight' => null !== $progress['active'],
+			'started' => $run['started'], 'workspace_free' => ReplicaSpace::available( $dir ),
+		);
+	}
+
+	private static function seal( string $dir, array $record, string $plan, string $config ): void {
+		$stage = $dir . '/pending';
+		$target = $stage . '/wp-config.php';
+		$receipt = $dir . '/receipt.json';
+		PrivateFile::check( ! is_link( $target ) && ! is_link( $receipt ) &&
+			! array_diff( scandir( $stage ), array( '.', '..', 'public', 'wp-config.php' ) ), 'unexpected_files' );
+		if ( file_exists( $target ) ) {
+			// A previous promotion was interrupted. Accept only its signed, intact configuration.
+			$prior = ReplicaJournal::read( $receipt );
+			PrivateFile::check( $prior['plan'] === $plan && is_file( $target ) && ! ( fileperms( $target ) & 0077 )
+				&& hash_file( 'sha256', $target ) === $prior['config'], 'config_drift' );
+			return;
+		}
+		$temp = $dir . '/config-' . bin2hex( random_bytes( 12 ) );
+		$fp = @fopen( $temp, 'xb' );
+		PrivateFile::check( false !== $fp, 'config' );
+		try {
+			PrivateFile::check( chmod( $temp, 0600 ) && @fwrite( $fp, $config ) === strlen( $config )
+				&& @fflush( $fp ) && @fsync( $fp ), 'config' );
+			ReplicaJournal::write( $receipt, $record + array( 'config' => hash( 'sha256', $config ), 'plan' => $plan ) );
+			PrivateFile::check( ! file_exists( $target ) && ! is_link( $target ) && rename( $temp, $target ), 'config' );
+		} finally {
+			fclose( $fp );
+			if ( is_file( $temp ) && ! is_link( $temp ) ) {
+				unlink( $temp );
+			}
+		}
 	}
 
 	private static function configuration( array $record ): string {

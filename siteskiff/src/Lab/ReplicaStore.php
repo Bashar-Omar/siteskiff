@@ -8,6 +8,8 @@ final class ReplicaStore {
 	private \mysqli $reader;
 	private \mysqli $writer;
 	private array $tables = array();
+	private int $packet;
+	private int $allocated = 0;
 	public ReplicaMap $map;
 
 	public function __construct( private string $target, private string $prefix, array $sites ) {
@@ -18,10 +20,28 @@ final class ReplicaStore {
 		mysqli_report( MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT );
 		$this->reader = self::connect( DB_NAME, DB_USER, DB_PASSWORD );
 		$this->writer = self::connect( $target, DB_USER, DB_PASSWORD );
+		$this->packet = (int) $this->writer->query( 'SELECT @@max_allowed_packet' )->fetch_row()[0];
+		$this->snapshot();
+		$this->map = $this->mapping( $sites );
+	}
+
+	public function allocatedBytes(): int {
+		return $this->allocated;
+	}
+
+	/** Re-open the consistent view to catch writes since planning, including new tables. */
+	public function assertUnchanged( array $expected ): void {
+		$this->reader->commit();
+		$this->snapshot();
+		PrivateFile::check( $expected === $this->scan( true ), 'source_drift' );
+	}
+
+	private function snapshot(): void {
+		$this->tables = array();
+		$this->allocated = 0;
 		$this->reader->query( 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' );
 		$this->reader->query( 'START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY' );
 		$this->discover();
-		$this->map = $this->mapping( $sites );
 	}
 
 	public function close(): void {
@@ -48,6 +68,7 @@ final class ReplicaStore {
 		}
 		$list = $this->reader->query( 'SHOW TABLE STATUS' );
 		while ( $item = $list->fetch_assoc() ) {
+			$this->allocated += (int) $item['Data_length'] + (int) $item['Index_length'];
 			$name = $item['Name'];
 			$table = self::id( $name );
 			PrivateFile::check( str_starts_with( $name, $this->prefix ) && 'InnoDB' === $item['Engine'], 'dedicated_schema' );
@@ -69,10 +90,29 @@ final class ReplicaStore {
 			PrivateFile::check( ! empty( $pk ), 'primary_key' );
 			ksort( $pk );
 			$this->tables[ $name ] = array(
-				'order' => implode( ',', $pk ), 'text' => $text, 'next' => $item['Auto_increment'], 'schema' => hash( 'sha256', $ddl ),
+				'order' => implode( ',', $pk ), 'text' => $text, 'next' => $item['Auto_increment'], 'shape' => self::shape( $ddl ), 'schema' => hash( 'sha256', $ddl ),
 			);
 		}
 		ksort( $this->tables );
+	}
+
+	private static function shape( string $ddl ): string {
+		// Normalize only the server's trailing table option, never a column default.
+		return hash( 'sha256', preg_replace( '/\n\) ENGINE=InnoDB AUTO_INCREMENT=[0-9]+ /', "\n) ENGINE=InnoDB ", $ddl ) );
+	}
+
+	private function prepareSequence( string $table, array $meta ): void {
+		if ( null === $meta['next'] ) {
+			return;
+		}
+		$ddl = $this->writer->query( "SHOW CREATE TABLE $table" )->fetch_row()[1];
+		if ( $meta['schema'] === hash( 'sha256', $ddl ) ) {
+			return;
+		}
+		// DDL commits separately. Repair only an exact, empty, in-flight table.
+		PrivateFile::check( self::shape( $ddl ) === $meta['shape'] && ctype_digit( (string) $meta['next'] )
+			&& ! $this->writer->query( "SELECT 1 FROM $table LIMIT 1" )->num_rows, 'schema_mismatch' );
+		$this->writer->query( "ALTER TABLE $table AUTO_INCREMENT=" . $meta['next'] );
 	}
 
 	private function mapping( array $sites ): ReplicaMap {
@@ -130,7 +170,7 @@ final class ReplicaStore {
 			PrivateFile::check( hash_equals( $meta['schema'], hash( 'sha256', $definition ) ), 'schema_mismatch' );
 		}
 		$rows = $db->query( "SELECT * FROM $table ORDER BY " . $meta['order'], MYSQLI_USE_RESULT );
-		$stmt = null;
+		$inserts = null;
 		$hash = hash_init( 'sha256' );
 		$count = 0;
 		while ( $row = $rows->fetch_assoc() ) {
@@ -141,11 +181,12 @@ final class ReplicaStore {
 			hash_update( $hash, serialize( $row ) );
 			++$count;
 			if ( $write ) {
-				$stmt ??= $this->writer->prepare( "INSERT INTO $table VALUES (" . implode( ',', array_fill( 0, count( $row ), '?' ) ) . ')' );
-				$stmt->execute( array_values( $row ) );
+				$inserts ??= new ReplicaBatch( $this->writer, $table, count( $row ), $this->packet );
+				$inserts->append( $row );
 			}
 		}
 		$rows->free();
+		$inserts?->flush();
 		return array( 'rows' => $count, 'sha256' => hash_final( $hash ), 'schema' => $meta['schema'] );
 	}
 
@@ -178,6 +219,7 @@ final class ReplicaStore {
 			$journal?->save( $done, $name );
 			if ( isset( $actual[ $index ] ) ) {
 				// A crash can leave a committed table or an empty one after transaction rollback.
+				$this->prepareSequence( $table, $meta );
 				$current = $this->stream( $name, false, false );
 				if ( $current === $expected[ $name ] ) {
 					++$done;
@@ -187,10 +229,7 @@ final class ReplicaStore {
 				PrivateFile::check( 0 === $current['rows'], 'table_drift' );
 			} else {
 				$this->writer->query( "CREATE TABLE $table LIKE " . self::id( DB_NAME ) . '.' . $table );
-				if ( null !== $meta['next'] ) {
-					PrivateFile::check( ctype_digit( (string) $meta['next'] ), 'sequence' );
-					$this->writer->query( "ALTER TABLE $table AUTO_INCREMENT=" . $meta['next'] );
-				}
+				$this->prepareSequence( $table, $meta );
 			}
 			$this->writer->begin_transaction();
 			try {

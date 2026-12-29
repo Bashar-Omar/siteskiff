@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0-alpha.1 • 2026-12-29
+
+- Added workspace budgeting, signed progress reports, elapsed time and peak memory to replica operations.
+- Added bounded prepared inserts and checked recovery between table creation and sequence setup.
+- Recheck files and a new InnoDB snapshot before promotion. Preserve a signed pending configuration after interruptions.
+- Added minimum-version CI and fixtures for disk pressure, concurrent workers, short writes, DDL and interrupted promotion.
+
 ## 0.12.0-alpha.1 • 2026-12-28
 
 - Added private single-site replicas, signed checkpoints, verified file reuse, bounded table batches and a per-site boot health report.
