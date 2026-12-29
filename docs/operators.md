@@ -34,3 +34,9 @@ python3 tools/assistant_server.py --path /srv/lab/wordpress --user 1 --allow pro
 ~~~
 
 Only the selected tools appear. Choose storage, progress or recovery. No site, command, target, approval or credential arguments are accepted from the model. Output contains only selected booleans, numbers and known phase names. The process never listens on a network port. Stop it and remove its client configuration to revoke access. The local operating-system account already has WP-CLI authority. Treat the site code, executable and operator configuration as trusted. Avoid giving a model shell access.
+
+## Recovery audit
+
+Use python3 tools/remote.py audit CONFIG RECEIPT to perform an independent, full download and digest verification in a temporary directory. The command retains no downloaded archive and does not test the private recovery key. Provide the original private receipt from a trusted source. Budget local space for the full download. To test decryption, fetch into a fresh private path and use the offline SSX reader.
+
+SFTP configurations can specify identity_file as an absolute path to a private operator-owned key with no group or other permissions. The pinned known_hosts file is still required. S3 configurations can specify ca_file for a dedicated private CA certificate. Certificate and hostname verification remain enabled. Run against private test storage. A signed-in session with write access is unnecessary for audit or fetch.

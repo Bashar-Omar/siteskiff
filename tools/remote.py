@@ -109,8 +109,13 @@ class S3:
         self.folder = prefix(config["prefix"]) + "/"
         if client is None:
             import boto3
+            verify = True
+            if "ca_file" in config:
+                ca = Path(config["ca_file"])
+                check(ca.is_absolute() and ca.is_file() and not ca.is_symlink())
+                verify = str(ca)
             client = boto3.client("s3", endpoint_url=endpoint, region_name=config.get("region"),
-                                  use_ssl=True, verify=True)
+                                  use_ssl=True, verify=verify)
             https(client.meta.endpoint_url)
         self.client = client
 
@@ -147,6 +152,12 @@ class SFTP:
                      "-oGlobalKnownHostsFile=/dev/null", "-oUpdateHostKeys=no",
                      "-oVerifyHostKeyDNS=no", "-oConnectTimeout=15", "-P", str(port), user + "@" + host]
 
+        if "identity_file" in config:
+            key = Path(config["identity_file"])
+            check(key.is_absolute() and key.is_file() and not key.is_symlink()
+                  and key.stat().st_mode & 0o077 == 0 and key.stat().st_uid == os.geteuid())
+            self.args[-1:-1] = ["-oIdentitiesOnly=yes", "-i", str(key)]
+
     def _batch(self, command, work):
         self.run(self.args, input=command.encode("ascii"), cwd=work, check=True, timeout=1800,
                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -176,6 +187,12 @@ def send(destination, path):
     return dict(expected, name=name)
 
 
+def audit(destination, record):
+    # Exercise the full authenticated download and digest check without retaining the bytes.
+    with tempfile.TemporaryDirectory() as work:
+        fetch(destination, record, Path(work) / "check.ssx")
+
+
 def fetch(destination, record, output):
     check(type(record["bytes"]) is int and 132 <= record["bytes"] <= 68719476736)
     check(not output.exists() and not output.is_symlink())
@@ -188,16 +205,19 @@ def fetch(destination, record, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("send", "fetch"))
+    parser.add_argument("operation", choices=("send", "fetch", "audit"))
     parser.add_argument("config", type=Path)
-    parser.add_argument("archive", type=Path)
+    parser.add_argument("archive", type=Path, nargs="?")
     parser.add_argument("receipt", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
     try:
         cfg = json.loads(args.config.read_text())
         provider = {"sftp": SFTP, "s3": S3, "webdav": WebDAV}[cfg["type"]](cfg)
-        if args.operation == "send":
+        check((args.operation == "audit") == (args.archive is None))
+        if args.operation == "audit":
+            audit(provider, json.loads(args.receipt.read_text()))
+        elif args.operation == "send":
             check(not args.receipt.exists() and not args.receipt.is_symlink())
             delivered = send(provider, args.archive)
             with args.receipt.open("x") as out:
