@@ -29,3 +29,7 @@ For 0.13 replicas, treat the map, status journal, receipt and pending configurat
 Never include private keys, external bucket credentials, full receipts or generated artifacts in CI. The storage workflow uses local disposable identities, an isolated loopback SSH endpoint and a short-lived local TLS certificate on a fresh worker. Store the original receipt independently. An audit verifies the downloaded digest against that receipt. Test decryption separately.
 
 The requirements panel is a local capability check only. Its MCP projection exposes six Boolean outcomes exclusively by explicit opt-in. Do not treat it as permission to apply or release a recovery plan. Links and AVIF are opt-in restore scopes. Trusted source review is still essential for bookmark URLs, image contents and account mappings.
+
+## Transfer evidence
+
+A successful transfer audit checks local consistency against the digest stored when pairing. A read of an inspected package requires the receiving administrator's private inbox. A user who controls that hosting account could also change local evidence. Retain a separate trusted recovery source. Treat two sites under the same hosting user as a shared trust boundary. Never expose the private directory, transfer-receipt log or a staging database to the web.

@@ -31,6 +31,7 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 				<button data-op="claim"><?php echo esc_html( \SiteSkiff\Language::text( 'Pair sites' ) ); ?></button>
 			</div>
 			<progress id="ssp-progress" aria-label="<?php echo esc_attr( \SiteSkiff\Language::text( 'Received bytes' ) ); ?>" max="1" hidden></progress>
+			<label id="ssp-pace-label" hidden><input type="checkbox" id="ssp-pace"> <?php echo esc_html( \SiteSkiff\Language::text( 'Shared hosting · wait 3 seconds between batches' ) ); ?></label>
 			<button data-op="pull" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Confirm and pull' ) ); ?></button>
 			<button id="ssp-pause" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Pause after batch' ) ); ?></button>
 			<button data-op="cancel" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Disconnect' ) ); ?></button>

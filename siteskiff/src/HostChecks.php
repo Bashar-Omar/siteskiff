@@ -17,8 +17,8 @@ final class HostChecks {
 		return self::evaluate( array(
 			'storage' => $doctor['storage'], 'zip' => $doctor['zip'], 'mysqli' => extension_loaded( 'mysqli' ),
 			'export' => current_user_can( 'export' ), 'import' => current_user_can( 'import' ),
-			'upload' => wp_max_upload_size() > 8192, 'https' => $https,
-			'sodium' => extension_loaded( 'sodium' ), 'drive_settings' => Drive\Controller::configured(),
+			'upload' => 0 < Import\Inbox::upload_limit( wp_max_upload_size() ), 'https' => $https,
+			'sodium' => extension_loaded( 'sodium' ), 'drive_settings' => Drive\Controller::has_settings(),
 			'outbound' => ! defined( 'WP_HTTP_BLOCK_EXTERNAL' ) || ! WP_HTTP_BLOCK_EXTERNAL,
 			'peer_url' => $peer, 'curl_multi' => function_exists( 'curl_multi_init' ),
 			'dns' => function_exists( 'dns_get_record' ),
@@ -32,6 +32,7 @@ final class HostChecks {
 			'portable' => array( 'storage', 'zip', 'mysqli', 'export' ),
 			'upload' => array( 'storage', 'zip', 'export', 'import', 'upload' ),
 			'peer_pull' => array( 'storage', 'zip', 'https', 'peer_url', 'curl_multi', 'dns', 'outbound', 'import', 'export' ),
+			'encrypted_export' => array( 'storage', 'zip', 'https', 'sodium', 'import', 'export' ),
 			'drive' => array( 'storage', 'https', 'sodium', 'drive_settings', 'outbound', 'import', 'export' ),
 			'selective_cli' => array( 'storage', 'zip', 'mysqli', 'isolated', 'import', 'export' ),
 		);

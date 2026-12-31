@@ -17,3 +17,21 @@ Destination HTTPS requests pin a fresh validated public IPv4 answer to the domai
 The only data command accepts a numeric 1 MiB block index. Each response includes its ordinal, SHA-256 and base64 bytes. The receiver checks each part before syncing bytes, receipt and checkpoint in that order. A killed worker may leave an uncommitted tail, truncated at the next write. A final digest mismatch prevents inspection. Inbox receipts share inbox retention. Existing uploads without transfer fields keep their original behavior. Initial hashing, final validation and inspection each require sufficient request time. Large archives and real hosting concurrency still need testing.
 
 Run **wp siteskiff transfer-status --user=ADMIN** on either site for read-only JSON. Status includes private addresses and digests but no bearer token. Keep output private. Automation cannot pair, approve or apply content through this command.
+
+## Recheck a delivery on the receiving site
+
+After Import shows a successful inspection, use the same administrator on the receiving installation. Run the check before preparing a restore or removing the package.
+
+~~~sh
+wp siteskiff transfer-audit --user=ADMIN
+~~~
+
+This command rereads the private inbox and the ordered receipt log under a shared lock. Runtime scales with the package size. It reports only verified, parts and bytes. A shared read can temporarily block a writer. Retry busy after the active job finishes. A manual upload, an incomplete transfer or an inbox already in recovery cannot pass this check. If a completed delivery fails verification, retain the independent source, halt recovery and investigate privately.
+
+The receipt log and expected digest are local evidence. This check cannot authenticate a compromised source or host. It never authorizes restore. See [the shared hosting exercise](hosting-lab.md).
+
+## Shared hosting
+
+Check **Shared hosting** on the receiver to wait three seconds between successful batches. This choice applies to the open page. Recheck it after a reload. Pause during the wait prevents another batch. The last batch has no extra delay. This is optional and does not change grant lifetime, TLS, request validation or the default transfer rate.
+
+On a refusal, stop and check the source and hosting policy. The option cannot authorize a request and never automatically retries an explicit refusal. If access is restricted, use the supported manual transfer instead.

@@ -21,7 +21,7 @@ def query(site, user, name, run=subprocess.run):
         data = json.loads(response.stdout)
         safe = {key: data[key] for key in visible if key in data and type(data[key]) in (bool, int)}
         if name == "requirements" and isinstance(data.get("checks"), dict):
-            for feature in ("snapshot", "portable", "upload", "peer_pull", "drive", "selective_cli"):
+            for feature in ("snapshot", "portable", "upload", "peer_pull", "encrypted_export", "drive", "selective_cli"):
                 entry = data["checks"].get(feature)
                 if isinstance(entry, dict) and type(entry.get("passed")) is bool:
                     safe[feature] = entry["passed"]

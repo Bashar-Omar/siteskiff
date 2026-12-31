@@ -3,7 +3,7 @@
 	const translate = label => window.SiteSkiffStrings?.[label] ?? label;
 	const el = id => document.getElementById('ssp-' + id);
 	const panel = document.getElementById('ssp');
-	if (!el('connect')) return;
+	if (!el('connect') || !el('pace')) return;
 	const button = op => panel.querySelector('[data-op="' + op + '"]');
 	const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 	let store = {}, stop = false, running = false;
@@ -25,7 +25,7 @@
 		if (!job.closed) sections.push(translate('Expires ') + new Date(job.expires * 1000).toLocaleTimeString());
 		if (job.phase === 'closed_locally') sections.push(translate('Revoke on the source now and check the inbox.'));
 		if (side === 'from' && job.phase === 'delivered') sections.push(translate('Open Import to review inspection.'));
-		if (job.phase === 'pulling') sections.push(job.parts + ' parts received · ' + job.width + ' at a time');
+		if (job.phase === 'pulling') sections.push(job.parts + translate(' parts received') + ' · ' + job.width + translate(' at a time'));
 		return sections.filter(Boolean).join(' · ');
 	};
 	function render() {
@@ -36,10 +36,11 @@
 		el('connect').hidden = !target.closed && target.phase !== 'empty';
 		button('approve').hidden = source.phase !== 'pending';
 		button('revoke').hidden = !['issued','pending','approved'].includes(source.phase);
-		button('pull').hidden = button('cancel').hidden = !['pending','pulling'].includes(target.phase);
+		el('pace-label').hidden = button('pull').hidden = button('cancel').hidden = !['pending','pulling'].includes(target.phase);
 		button('pull').textContent = target.phase === 'pulling' ? translate('Resume pull') : translate('Confirm and pull');
 		el('progress').hidden = target.phase !== 'pulling';
 		el('progress').value = target.received / target.size || 0;
+		el('progress').setAttribute('aria-valuetext', Math.floor(el('progress').value * 100) + '%');
 		if (source.phase !== 'issued' || el('output').dataset.id !== source.id) el('output').value = '';
 		el('share').hidden = !el('output').value;
 	}
@@ -76,6 +77,9 @@
 						store[key] = await request(op, {id, fingerprint});
 						render();
 						retries = 0;
+						if (op === 'pull' && !stop && !store.target.closed && el('pace').checked) {
+							await wait(3000);
+						}
 					} catch (err) {
 						if (op !== 'pull' || !['retry','busy'].includes(err.message) || ++retries > 3) throw err;
 						await wait(500 * 2 ** retries + Math.random() * 500);

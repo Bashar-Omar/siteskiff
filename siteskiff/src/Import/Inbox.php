@@ -7,6 +7,15 @@ defined( 'ABSPATH' ) || exit;
 /** One administrator-owned inbox, independent of the outbound snapshot slot. */
 final class Inbox {
 	public const CHUNK = 1048576;
+	private const MIN_CHUNK = 16384;
+	private const FORM_OVERHEAD = 8192;
+
+	/** The browser's multipart limit is independent of direct peer transfers. */
+	public static function upload_limit( int $max_bytes ): int {
+		$available = min( self::CHUNK, $max_bytes - self::FORM_OVERHEAD );
+		return $available >= self::MIN_CHUNK ? $available : 0;
+	}
+
 	private const FILES = array( 'unlocked.bin', 'receipts.jsonl', 'files.bin', 'database.bin', 'incoming.bin', 'state.tmp', 'state.json' );
 
 	public function __construct( private Vault $vault, private Inspector $inspector ) {}
@@ -65,7 +74,7 @@ final class Inbox {
 					'version' => 1, 'phase' => 'receiving', 'id' => bin2hex( random_bytes( 16 ) ), 'size' => $size,
 					'received' => 0, 'revision' => 0, 'chain' => '', 'chunk' => min( self::CHUNK, (int) ( $input['limit'] ?? self::CHUNK ) ),
 				);
-				Streams::check( $s['chunk'] >= 16384 );
+				Streams::check( $s['chunk'] >= self::MIN_CHUNK );
 				if ( $transfer ) {
 					$s['transfer'] = $transfer['id'];
 					$s['expected'] = $transfer['digest'];

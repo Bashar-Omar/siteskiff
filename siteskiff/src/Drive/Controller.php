@@ -14,9 +14,12 @@ final class Controller {
 	public function __construct( private JobController $jobs ) {}
 
 	public static function configured(): bool {
-		return extension_loaded( 'sodium' ) && defined( 'SITESKIFF_DRIVE_ID' ) && defined( 'SITESKIFF_DRIVE_SECRET' ) && defined( 'SITESKIFF_DRIVE_KEY' )
-			&& SITESKIFF_DRIVE_ID && SITESKIFF_DRIVE_SECRET && preg_match( '/^[a-f0-9]{64}$/D', SITESKIFF_DRIVE_KEY )
-			&& str_starts_with( site_url(), 'https://' );
+		return extension_loaded( 'sodium' ) && self::has_settings() && str_starts_with( site_url(), 'https://' );
+	}
+
+	public static function has_settings(): bool {
+		return defined( 'SITESKIFF_DRIVE_ID' ) && defined( 'SITESKIFF_DRIVE_SECRET' ) && defined( 'SITESKIFF_DRIVE_KEY' )
+			&& SITESKIFF_DRIVE_ID && SITESKIFF_DRIVE_SECRET && preg_match( '/^[a-f0-9]{64}$/D', SITESKIFF_DRIVE_KEY );
 	}
 
 	public static function redirect(): string {

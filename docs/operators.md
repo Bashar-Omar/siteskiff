@@ -43,6 +43,12 @@ SFTP configurations can specify identity_file as an absolute path to a private o
 
 ## Local prerequisites
 
-Tools → SiteSkiff → Host requirements and wp siteskiff doctor report prerequisites for snapshots, portable packages, archive uploads, receiving transfers, Drive and selective CLI recovery. These checks do not contact a remote peer or provider. A pass does not guarantee that a token works, a network route resolves, storage fits or a restore is safe. The existing private storage probe checks a write and read under a lock. A busy job can temporarily prevent it.
+Tools → SiteSkiff → Host requirements and wp siteskiff doctor report prerequisites for snapshots, portable packages, archive uploads, receiving transfers, encrypted downloads, Drive and selective CLI recovery. These checks do not contact a remote peer or provider. A pass does not guarantee that a token works, a network route resolves, storage fits or a restore is safe. The existing private storage probe checks a write and read under a lock. A busy job can temporarily prevent it.
 
-The optional requirements capability on tools/assistant_server.py returns only the six Boolean outcomes. Add requirements to the operator's explicit --allow list to expose it. Remove it and restart the local bridge to revoke access. No job, approval token, path, domain, recovery key, credential, table, log or customer record is returned.
+The optional requirements capability on tools/assistant_server.py returns only the seven Boolean outcomes. Add requirements to the operator's explicit --allow list to expose it. Remove it and restart the local bridge to revoke access. No job, approval token, path, domain, recovery key, credential, table, log or customer record is returned.
+
+## Hosting checks
+
+Run the doctor in the dashboard and in WP-CLI. PHP extensions can differ across runtimes. WordPress compatibility functions alone do not enable native Sodium in this plugin. A successful one-off CLI encryption test does not enable the browser feature. Confirm the effective PHP configuration with the host before making any account-wide changes.
+
+Browser uploads use the smaller of 1 MiB or the WordPress limit minus 8 KiB. At least 16 KiB must remain. For manual continuation of a peer transfer the previously recorded 1 MiB part size remains in force. Server-side transfer is independent of the browser upload limit.

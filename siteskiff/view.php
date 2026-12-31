@@ -4,7 +4,7 @@ $arabic = \SiteSkiff\Language::arabic();
 ?>
 <div class="wrap ss-lab" lang="<?php echo $arabic ? 'ar' : 'en'; ?>" dir="<?php echo $arabic ? 'rtl' : 'ltr'; ?>" id="ss" data-token="<?php echo esc_attr( wp_create_nonce( 'siteskiff_job' ) ); ?>" data-ready="<?php echo esc_attr( $doctor['storage'] || ! empty( $doctor['busy'] ) ? '1' : '0' ); ?>">
 <div class="ss-top">
-	<h1><span aria-hidden="true">◩</span> SiteSkiff <small>ALPHA 14</small></h1>
+	<h1><span aria-hidden="true">◩</span> SiteSkiff <small><?php echo esc_html( get_file_data( __DIR__ . '/siteskiff.php', array( 'plugin' => 'Version' ) )['plugin'] ); ?></small></h1>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="siteskiff_language">
 		<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'siteskiff_language' ) ); ?>">

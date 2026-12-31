@@ -66,3 +66,7 @@ A local HTTPS browser downloaded valid JSON maps in English and Arabic and refus
 0.14.0-alpha.1 exercised the optional Links and AVIF scopes between two local WordPress 7.2 installations. With the link manager unavailable the operation was refused. On a fixture supporting it, the combined plan staged nine tables and two images, applied URL changes, verified an AVIF replacement and restored both the original link and original AVIF bytes using tools/recover.php outside the active plugin.
 
 Disposable GitHub runners exercised WooCommerce 11.4.1 in HPOS and legacy modes, a synthetic order, a refund with no gateway action, a tracked item and Elementor 4.4.4. Both copies booted, matched the commerce report and mapped the page URL. Rebuilding the synthetic heading CSS produced identical bytes. WordPress logged a missing attribute taxonomy table during the initial WooCommerce activation, before schema setup completed. The fixture checks the resulting application state. Real stores, payment traffic, checkout activity, custom extensions and visual equivalence remain outside these results.
+
+## Shared hosting exercise
+
+See the [hosting test report](hosting-lab.md) for a real HTTPS delivery between two test WordPress installations, grant revocation, interrupted batches, scheduler checks and current limits. For the read-only receiving check see [direct transfer](transfer.md).

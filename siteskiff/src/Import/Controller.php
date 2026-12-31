@@ -27,7 +27,7 @@ final class Controller {
 			if ( 'unlock' === $command ) {
 				Streams::check( is_ssl() && extension_loaded( 'sodium' ) && is_string( $input['key'] ?? null ) && strlen( $input['key'] ) <= 256 );
 			}
-			$input['limit'] = min( Inbox::CHUNK, wp_max_upload_size() - 8192 );
+			$input['limit'] = Inbox::upload_limit( wp_max_upload_size() );
 			$data = '';
 			if ( 'chunk' === $command ) {
 				$file = $_FILES['piece'] ?? array();

@@ -3,7 +3,7 @@ use SiteSkiff\Vault;
 use SiteSkiff\Import\{Inbox,Inspector};
 use SiteSkiff\Peer\{Endpoint,Source,Receiver};
 define( 'ABSPATH', __DIR__ );
-foreach ( array( 'Frames', 'Vault', 'Portable/Bundle', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver' ) as $unit ) {
+foreach ( array( 'Frames', 'Vault', 'Portable/Bundle', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Peer/Endpoint', 'Peer/Session', 'Peer/Audit', 'Peer/Source', 'Peer/Receiver' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }
 function verify( bool $ok ): void {
@@ -97,6 +97,20 @@ while ( 'pulling' === $s['phase'] ) {
 verify( 'delivered' === $s['phase'] && 'inspected' === $box->run( 'status', array(), $target )['phase'] );
 verify( count( file( $in->directory() . '/receipts.jsonl' ) ) === $s['parts'] );
 verify( hash_file( 'sha256', $pkg ) === hash_file( 'sha256', $in->directory() . '/incoming.bin' ) );
+$audit = new SiteSkiff\Peer\Audit( $in );
+verify( $audit->verify() === array( 'verified' => true, 'parts' => $s['parts'], 'bytes' => filesize( $pkg ) ) );
+$ledger = $in->directory() . '/receipts.jsonl';
+$lines = file( $ledger );
+file_put_contents( $ledger, implode( '', array_reverse( $lines ) ) );
+denied( fn() => $audit->verify(), 'receipt' );
+file_put_contents( $ledger, implode( '', $lines ) );
+$payload = $in->directory() . '/incoming.bin';
+$fp = fopen( $payload, 'r+b' );
+fwrite( $fp, "\x00" );
+fclose( $fp );
+denied( fn() => $audit->verify(), 'receipt' );
+copy( $pkg, $payload );
+verify( $audit->verify()['verified'] );
 denied( fn() => $source->serve( $read ) );
 verify( ! str_contains( file_get_contents( $vault( 'session' )->directory() . '/state.json' ), $claim['session'] ) );
 $next = $issue();

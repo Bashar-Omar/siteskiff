@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.14.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.17.0-alpha.2 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
@@ -10,13 +10,13 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Interactive demo and bilingual guides](website/README.md) · [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
-[Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only.
+[Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only. After inspection, recheck the saved bytes and receipts on the destination with <code>wp siteskiff transfer-audit --user=ADMIN</code>.
 
 [Private replica](docs/replica.md) creates a resumable CLI-only copy of a WordPress site or network on a disposable local database server. It requires an authorized administrator and an explicit domain map.
 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
-Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
+Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for seven workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
 
 ## Install
 

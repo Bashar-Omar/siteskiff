@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0-alpha.2 • 2026-12-31
+
+- Added a read-only WP-CLI audit for an inspected direct transfer. It rechecks receipt sequence, per-part hashes, rolling chain, total length and the original SHA-256 digest. Successful output contains three fields and no site or archive identifiers.
+- Aligned browser upload checks with the inbox minimum of 16 KiB plus 8 KiB for the form. Listed local encrypted export separately and distinguished native Sodium availability from Drive configuration.
+- Added opt-in spacing of three seconds between successful batches on shared hosting. Explicit refusals still stop the pull.
+- Localized live batch counts and added percentage text to the transfer progress indicator. No archive or database migration is required. Rounds 15 and 16 were website changes only.
+
 ## Website round 16 • 2026-12-31
 
 - Rehearse selection, transfer, inspection, selective restore and rollback in English or Arabic with synthetic data. The only export from the demo is a selection recipe.

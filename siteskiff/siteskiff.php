@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.14.0-alpha.1
+ * Version: 0.17.0-alpha.2
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -56,7 +56,7 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Language', 'HostChecks', 'Admin' ) as $unit ) {
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Audit', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Language', 'HostChecks', 'Admin' ) as $unit ) {
 		require_once __DIR__ . '/src/' . $unit . '.php';
 	}
 	$catalog = new Catalog();
@@ -105,6 +105,19 @@ register_deactivation_hook( __FILE__, static function () {
 				\WP_CLI::line( wp_json_encode( $history->status() ) );
 			} catch ( \Throwable ) {
 				\WP_CLI::error( 'History unavailable.' );
+			}
+		} );
+		\WP_CLI::add_command( 'siteskiff transfer-audit', static function ( $args, $assoc ) use ( $jobs ) {
+			if ( $args || $assoc || ! Import\Controller::allowed() ) {
+				\WP_CLI::error( 'An authorized administrator and no arguments are required.' );
+			}
+			try {
+				$audit = new Peer\Audit( $jobs->vault( null, 'inbox' ) );
+				\WP_CLI::line( wp_json_encode( $audit->verify() ) );
+			} catch ( \Throwable $e ) {
+				$reason = in_array( $e->getMessage(), array( 'busy', 'not_ready', 'incomplete', 'length', 'receipt', 'digest' ), true )
+					? $e->getMessage() : 'unavailable';
+				\WP_CLI::error( 'Transfer audit failed: ' . $reason );
 			}
 		} );
 		\WP_CLI::add_command( 'siteskiff transfer-status', static function () use ( $transfer ) {
