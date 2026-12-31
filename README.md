@@ -8,7 +8,7 @@ Build one portable package from WordPress content and eligible database tables. 
 
 > Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encrypted downloads and an optional Google Drive adapter are available in the lab. Live Google authorization remains unverified. Keep an independent tested backup. Files may contain secrets.
 
-[Website and bilingual guides](website/README.md) · [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
+[Interactive demo and bilingual guides](website/README.md) · [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
 [Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Website round 16 • 2026-12-31
+
+- Rehearse selection, transfer, inspection, selective restore and rollback in English or Arabic with synthetic data. The only export from the demo is a selection recipe.
+- Added compact layouts, animated size breakdown, before and after comparison, a schedule example, keyboard focus management and reduced-motion support. Plugin and archive versions stay unchanged.
+
 ## Website • 2026-12-31
 
 - Added English and Arabic landing pages, searchable guides, client-side recipe export and a static installable ZIP build. The plugin remains 0.14.0-alpha.1.

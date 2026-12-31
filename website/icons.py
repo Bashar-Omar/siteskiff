@@ -27,3 +27,13 @@ def icon(name):
     else:
         body = f'<path d="{STROKES[name]}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>'
     return f'<svg aria-hidden="true" class="icon i-{name}" width="24" height="24" viewBox="0 0 24 24">{body}</svg>'
+
+STROKES.update({
+    'play': 'M6 4.5q0-2 1.7-1l12 7.4q1.7 1.1 0 2.2l-12 7.4q-1.7 1-1.7-1z',
+    'restart': 'M4 11a8.2 8.2 0 1 1 2 7M4 5v6h6',
+    'swap': 'M3 7h17l-4-4M21 17H4l4 4',
+    'archive': 'M3 4h18v5H3ZM5 9v11h14V9M10 13h4',
+    'minus': 'M5 12h14',
+    'pause': 'M8 5v14M16 5v14',
+    'clock': 'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M12 7v5l3 2',
+})

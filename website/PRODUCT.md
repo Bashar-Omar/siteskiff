@@ -6,13 +6,13 @@
 web
 
 ## Stack
-Static web output for Vercel from the existing GitHub repository. Implementation inferred from the hosting request.
+Static web output for Vercel from the existing GitHub repository. Browser-local demo with a deterministic state model.
 
 ## Users
 WordPress owners evaluating a backup or a move and technical operators checking compatibility and data handling. Contributors can inspect the source.
 
 ## Product Purpose
-Explain how to get a portable copy of selected WordPress files and eligible tables, transfer it and verify it. Let a visitor obtain the installable plugin and find a guide for their task.
+Explain how to get a portable copy of selected WordPress files and eligible tables, transfer it and verify it. Let visitors practice recovery, inspect what would change and undo the result. Let a visitor obtain the installable plugin and find a guide for their task.
 
 ## Positioning
 Free GPL WordPress plugin with resumable file snapshots, a private inbox and independently readable file and database streams.
