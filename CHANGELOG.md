@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added an offline check for the WordPress installation ZIP. It flags repository downloads, missing files and content differences before upload.
+- Restored the Install heading in the README and documented how to build and verify the plugin package.
+
 ## 0.14.0-alpha.1 • 2026-12-29
 
 - Added per-workflow host checks, redacted read-only MCP requirements, encrypted remote audits and private SFTP identity and S3 CA settings.

@@ -16,13 +16,20 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
-Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.\n\n## Install
+Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
 
-From the repository root, build the plugin archive, then upload **siteskiff.zip** in Plugins → Add Plugin → Upload Plugin. Alternatively, copy the inner siteskiff directory into wp-content/plugins. The repository archive includes tools and documentation and is not the installation ZIP.
+## Install
+
+WordPress expects the plugin entry point at `siteskiff/siteskiff.php` inside the ZIP. If you downloaded the repository from GitHub, extract it first. Open a terminal in the folder containing this README and run these commands with Python 3.10+.
 
 ```sh
 python3 -m zipfile -c siteskiff.zip siteskiff
+python3 tools/check_plugin_zip.py siteskiff.zip
 ```
+
+The check compares the archive layout and file contents with the local plugin folder without extracting files. Use a clean, trusted copy. The check cannot establish the origin of that copy or confirm WordPress compatibility.
+
+If the check fails, rebuild from the inner `siteskiff` folder and check again. On success, upload **siteskiff.zip** under **Plugins → Add Plugin → Upload Plugin**. For a manual install, copy the inner `siteskiff` folder to `wp-content/plugins/`.
 
 Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
 
