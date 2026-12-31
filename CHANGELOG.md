@@ -1,5 +1,9 @@
 # Changelog
 
+## Website • 2026-12-31
+
+- Added English and Arabic landing pages, searchable guides, client-side recipe export and a static installable ZIP build. The plugin remains 0.14.0-alpha.1.
+
 ## 0.14.0-alpha.1 • 2026-12-29
 
 - Added per-workflow host checks, redacted read-only MCP requirements, encrypted remote audits and private SFTP identity and S3 CA settings.

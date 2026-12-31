@@ -1,0 +1,120 @@
+"""Paired editorial copy, in the order a site owner encounters each task."""
+
+
+def steps(t):
+    return [
+        ('backup', t('Build a portable backup','أنشئ حزمة للموقع'),
+         t('Choose your local files in Portable site. Review the eligible database tables, missing files and disk space before you start.',
+           'اختَر الملفات المحلية في «حزمة الموقع». راجع جداول قاعدة البيانات المؤهلة والملفات الناقصة والمساحة المتاحة قبل البدء.'),
+         t('Create your first package','أنشئ أول حزمة')),
+        ('transfer', t('Send it to another site','انقلها إلى موقع آخر'),
+         t('Upload the file on the destination, or try direct transfer between two HTTPS test sites. Pair them with a one-time invitation and check both fingerprints.',
+           'ارفع الحزمة على الموقع الجديد، أو جرّب النقل المباشر بين موقعين تجريبيين عبر HTTPS. اربط الموقعين بدعوة لمرة واحدة وقارن البصمتين.'),
+         t('Compare transfer methods','اختَر طريقة النقل')),
+        ('inspect', t('Check what arrived','راجع النسخة المستلمة'),
+         t('Inspect the package and preview URL changes before writing anything. Selective restore is a separate WP-CLI task on an isolated test site.',
+           'افحص الحزمة وراجع تغييرات الروابط قبل تعديل أي محتوى. الاسترجاع الانتقائي خطوة منفصلة عبر WP-CLI على موقع تجريبي معزول.'),
+         t('Review the destination','راجع الموقع المستقبِل')),
+    ]
+
+
+def questions(t):
+    return [
+        (t('Is SiteSkiff free?', 'هل SiteSkiff مجانية؟'),
+         t('Yes. The plugin and its tools are open source under GPL-2.0-or-later. SiteSkiff has no paid tier. Your host or storage provider may charge for space or traffic.',
+           'نعم، الإضافة وأدواتها مفتوحة المصدر بترخيص GPL-2.0 أو أحدث، وكل المميزات مجانية. قد يفرض مزوّد الاستضافة أو التخزين رسومًا على المساحة أو نقل البيانات.')),
+        (t('Can I use it on a live store?', 'هل أقدر أستخدمها على متجر شغّال؟'),
+         t('Use this alpha only on disposable sites with sample data. WooCommerce tests ran on isolated replicas. The selective restore tool rejects store tables, products and orders.',
+           'استخدم الإصدار التجريبي فقط على مواقع معزولة ببيانات وهمية. اختبرنا WooCommerce على نسخ معزولة. أداة الاسترجاع الانتقائي ترفض جداول المتجر والمنتجات والطلبات.')),
+        (t('What stays out of a portable backup?', 'ما الذي لا تتضمنه الحزمة؟'),
+         t('WordPress core, wp-config.php, host settings, remote media and unsupported tables stay outside the package. Check the exclusions after scanning.',
+           'ملفات ووردبريس الأساسية وملف wp-config.php وإعدادات الاستضافة والوسائط الخارجية والجداول غير المدعومة تظل خارج الحزمة. راجع الاستثناءات بعد الفحص.')),
+        (t('Can I schedule backups to Google Drive?', 'هل أقدر أجدول النسخ على Google Drive؟'),
+         t('Schedule files and database exports separately in WordPress. Encrypted delivery to your own Google Drive is experimental. Live Google authorization and recovery still need testing.',
+           'يمكنك جدولة الملفات وقاعدة البيانات بشكل منفصل داخل ووردبريس. إرسال النسخ المشفّرة إلى حسابك على Google Drive تجريبي، وما زال التفويض والاسترجاع بحساب حقيقي بحاجة للاختبار.')),
+        (t('Does uploading a backup replace my site?', 'هل رفع النسخة يستبدل الموقع؟'),
+         t('Uploading puts the archive in a private inbox for inspection. Applying supported content or images requires WP-CLI, a rollback plan and explicit human approval.',
+           'الرفع يضع الحزمة في صندوق خاص للفحص. استرجاع المحتوى أو الصور المدعومة يتطلّب WP-CLI وخطة تراجع وموافقة صريحة من المسؤول.')),
+    ]
+
+
+def articles(t):
+    return [
+        ('install', t('Install SiteSkiff','تثبيت الإضافة'),
+         t('Start with one test site, an administrator account and a private place to store copies.',
+           'ابدأ بموقع تجريبي منفرد، وحساب مدير، ومكان خاص لحفظ النسخ.'),
+         [
+             t('Use WordPress 6.6 or later and 64-bit PHP 8.2 or later. Portable packages require ZipArchive, mysqli and a dedicated database with InnoDB tables. Ask your host for private, writable local storage outside all web roots with file locking and atomic renames.',
+               'تحتاج ووردبريس 6.6 أو أحدث وPHP 8.2 أو أحدث بمعمارية 64 بت. لإنشاء حزمة، فعّل ZipArchive وmysqli واستخدم قاعدة بيانات مستقلة بجداول InnoDB. اطلب من الاستضافة مساحة محلية خاصة خارج المجلدات المنشورة تدعم الكتابة وقفل الملفات وإعادة التسمية دفعة واحدة.'),
+             t('Download the plugin ZIP above. In WordPress go to <strong>Plugins → Add Plugin → Upload Plugin</strong>. Choose the ZIP without unpacking it, install and activate SiteSkiff.',
+               'نزّل ملف الإضافة المضغوط من الزر أعلاه. من ووردبريس افتح <strong>إضافات ← أضف إضافة جديدة ← رفع إضافة</strong>. اختَر الملف دون فك الضغط، وثبّت الإضافة ثم فعّلها.'),
+             t('Open <strong>Tools → SiteSkiff → Host requirements</strong>. Run <strong>Server check</strong> and resolve any storage warnings. For command-line checks replace ADMIN with your administrator username.',
+               'افتح <strong>أدوات ← SiteSkiff ← متطلبات التشغيل</strong>. شغّل <strong>فحص الخادم</strong> وعالج تحذيرات التخزين. لتنفيذ الفحص من سطر الأوامر استبدل ADMIN باسم حساب المدير.'),
+             '$wp siteskiff doctor --user=ADMIN',
+         ], 'usage'),
+        ('backup', t('Create a backup','إنشاء نسخة احتياطية'),
+         t('Pick a format based on what you want to take with you.','اختَر نوع الملف حسب المحتوى الذي تريد نقله.'),
+         [
+             t('<strong>Files and database · .ssk.zip</strong> — Pause site changes first. Open <strong>Portable site</strong>. Choose content groups or use <strong>Load recipe</strong> to import the JSON from the homepage. It only selects groups. The plugin resolves the installed files and includes all eligible InnoDB tables.',
+               '<strong>الملفات وقاعدة البيانات · <bdi>.ssk.zip</bdi></strong> — أوقف التعديلات على الموقع، ثم افتح <strong>حزمة الموقع</strong>. حدّد المكوّنات أو اضغط <strong>استيراد الاختيارات</strong> لتحميل ملف JSON من الصفحة الرئيسية. يحدّد الملف المجموعات فقط. تفحص الإضافة الملفات الموجودة وتضمّ كل جداول InnoDB المؤهلة.'),
+             t('Click <strong>Review scope</strong>, check ownership of the listed tables and confirm private storage. Click <strong>Scan files for review</strong>. Inspect size and exclusions, then click <strong>Create portable backup</strong>. Leave the tab open. Download the verified package and keep it private. Standard exports are unencrypted.',
+               'اضغط <strong>مراجعة النطاق</strong> وتأكد أن الجداول تخص موقعك وأن التخزين خاص. اضغط <strong>فحص الملفات للمراجعة</strong>. راجع الحجم والاستثناءات، ثم اضغط <strong>إنشاء حزمة الموقع</strong>. اترك الصفحة مفتوحة ونزّل الحزمة بعد التحقق. احفظها في مكان خاص لأن الحزم العادية غير مشفّرة.'),
+             t('<strong>Files only · .ssk</strong> — Select plugins, themes or a local media month and click <strong>Create snapshot</strong>. To resume, return with the same account within 24 hours and select <strong>Continue</strong>.',
+               '<strong>الملفات فقط · <bdi>.ssk</bdi></strong> — حدّد الإضافات أو القوالب أو شهرًا من الوسائط المحلية واضغط <strong>إنشاء نسخة</strong>. للاستئناف ارجع بالحساب نفسه خلال 24 ساعة واضغط <strong>متابعة</strong>.'),
+             t('<strong>Database only · .ssdb</strong> — Open <strong>Database export</strong>, check related tables and select <strong>Download database</strong>. This step needs one uninterrupted session.',
+               '<strong>قاعدة البيانات فقط · <bdi>.ssdb</bdi></strong> — افتح <strong>تصدير قاعدة البيانات</strong> وراجع الجداول المرتبطة ثم اضغط <strong>تنزيل قاعدة البيانات</strong>. تحتاج هذه الخطوة جلسة واحدة دون انقطاع.'),
+         ], 'portable'),
+        ('transfer', t('Move a package','نقل الحزمة'),
+         t('Install the same version on both sites. Sign in as an administrator with import and export permissions.',
+           'ثبّت الإصدار نفسه على الموقعين. سجّل الدخول كمدير يملك صلاحيات الاستيراد والتصدير.'),
+         [
+             t('<strong>From your computer.</strong> On the destination open <strong>Import a backup</strong> and select the .ssk.zip file. After an interruption select the exact same file again to resume. Use HTTPS or localhost.',
+               '<strong>من جهازك.</strong> في الموقع الجديد افتح <strong>استيراد نسخة</strong> واختَر ملف <bdi>.ssk.zip</bdi>. إذا انقطع الرفع أعد اختيار الملف نفسه للاستئناف. استخدم HTTPS أو خادمًا محليًا.'),
+             t('<strong>Direct transfer (experimental).</strong> Use two public HTTPS test sites with an empty destination inbox and PHP cURL multi. On the source, finish a portable package. Open <strong>Direct transfer</strong> and enter the exact destination address to create a one-time invitation.',
+               '<strong>النقل المباشر (تجريبي).</strong> استخدم موقعين تجريبيين متاحين عبر HTTPS وصندوق استلام فارغًا ودعم PHP cURL multi. بعد إنشاء الحزمة على المصدر افتح <strong>النقل المباشر</strong> وأدخل عنوان الوجهة بدقة لإنشاء دعوة لمرة واحدة.'),
+             t('Enter the source address and invitation at the destination. Compare both fingerprints over a separate trusted channel. Only approve a match at the source. Start the pull at the destination within ten minutes, keep the tab open and check inspection results. Revoke the invitation when finished or if anything differs. Keep codes private.',
+               'أدخل عنوان المصدر والدعوة في الوجهة. قارن البصمتين عبر قناة مستقلة موثوقة. وافق على المصدر عند التطابق فقط. ابدأ السحب من الوجهة خلال عشر دقائق، واترك الصفحة مفتوحة وراجع نتيجة الفحص. ألغِ الدعوة عند الانتهاء أو إذا اختلفت البصمتان. احتفظ بالأكواد سرًا.'),
+         ], 'transfer'),
+        ('inspect', t('Inspect and restore','الفحص والاسترجاع'),
+         t('The private inbox lets you inspect a package before changing the destination.',
+           'يسمح صندوق الاستلام الخاص بفحص الحزمة قبل إجراء أي تغيير في الوجهة.'),
+         [
+             t('Open <strong>Import a backup</strong>. Check the source and destination addresses, URL changes, row counts, unsupported entries and free space. Remove the private copy when finished.',
+               'افتح <strong>استيراد نسخة</strong>. راجع العنوان القديم والجديد والروابط المتغيّرة وأعداد الصفوف والعناصر غير المدعومة والمساحة المتاحة. احذف النسخة الخاصة بعد الانتهاء.'),
+             t('Selective restore requires WP-CLI on an isolated test site. It can replace linked content tables or eligible local images. Users, settings, plugins and themes stay in place. Store data is unsupported. Stop traffic, background writes and integrations, and prepare an independent recovery point before reviewing a plan.',
+               'الاسترجاع الانتقائي يحتاج WP-CLI على موقع تجريبي معزول. يمكن استبدال جداول المحتوى المترابطة أو الصور المحلية المؤهلة. تظل الحسابات والإعدادات والإضافات والقوالب كما هي. بيانات المتاجر غير مدعومة. أوقف الزيارات والكتابة في الخلفية والتكاملات وجهّز نقطة رجوع مستقلة قبل مراجعة الخطة.'),
+             t('Use the technical reference to check prerequisites, plan, approve and roll back. A human operator must confirm the destination and exact plan. Never give an AI your archive, invitation or recovery key.',
+               'اتبع المرجع التقني للتحقق من المتطلبات وإعداد الخطة والموافقة والتراجع. يجب أن يؤكد المسؤول بنفسه الوجهة والخطة المحددة. لا تشارك الحزمة أو الدعوة أو مفتاح الاسترداد مع أدوات الذكاء الاصطناعي.'),
+         ], 'restore'),
+        ('schedule', t('Schedule copies','جدولة النسخ'),
+         t('Schedule files and tables independently in your site timezone.','جدول الملفات والجداول كلًا على حدة حسب توقيت موقعك.'),
+         [
+             t('Use a persistent private SITESKIFF_STORAGE_DIR outside the web root. Open <strong>Local schedules</strong>, choose daily or a weekday, set the time and enable the schedule. Confirm private handling and save. Check that WP-Cron runs even on low-traffic sites.',
+               'اضبط SITESKIFF_STORAGE_DIR على مجلد دائم وخاص خارج مسار الويب. افتح <strong>النسخ المجدولة محليًا</strong>، واختَر يوميًا أو يومًا محدّدًا في الأسبوع. اضبط الساعة وفعّل الجدول وأكّد خصوصية التخزين ثم احفظ. تأكّد من عمل WP-Cron حتى عند انخفاض الزيارات.'),
+             t('Local history holds separate unencrypted .ssk and .ssdb files. Download and verify a copy independently. For experimental encrypted Drive delivery, use a separate Google test account and store the recovery key offline. Live authorization is unverified.',
+               'يحتفظ السجل المحلي بملفات منفصلة غير مشفّرة بصيغتي <bdi>.ssk</bdi> و<bdi>.ssdb</bdi>. نزّل نسخة وافحصها بصورة مستقلة. لتجربة الإرسال المشفّر إلى Drive استخدم حساب Google تجريبيًا منفصلًا واحتفظ بمفتاح الاسترداد دون اتصال. لم يُختبر التفويض الفعلي بعد.'),
+         ], 'automation'),
+        ('verify', t('Verify offline','التحقق دون اتصال'),
+         t('Use Python 3.10 or newer in a private checkout of the repository. Replace sample filenames with trusted local paths.',
+           'استخدم بايثون 3.10 أو أحدث داخل نسخة خاصة من المستودع. استبدل أسماء الأمثلة بمسارات ملفات محلية موثوقة.'),
+         [
+             t('Check a portable package, then compare it with a later package if needed.','افحص حزمة الموقع وقارنها بحزمة أحدث عند الحاجة.'),
+             '$python3 tools/portable.py old.ssk.zip',
+             '$python3 tools/portable.py old.ssk.zip --diff new.ssk.zip',
+             t('Use the matching command for a file snapshot or a standalone database export.','للملفات وحدها أو قاعدة البيانات وحدها استخدم الأمر المطابق للامتداد.'),
+             '$python3 tools/snapshot.py backup.ssk --list',
+             '$python3 tools/database.py backup.ssdb',
+             t('A passing check verifies stored bytes. Review the source, exclusions and restore behavior separately. Keep reports private.',
+               'نجاح الفحص يؤكد سلامة البيانات المخزّنة. راجع المصدر والاستثناءات وجرّب الاسترجاع بشكل مستقل. احتفظ بالتقارير في مكان خاص.'),
+         ], 'architecture'),
+        ('help', t('Troubleshooting','حل المشكلات'),
+         t('Pause the operation and check the last completed step.','أوقف العملية مؤقتًا وراجع آخر خطوة مكتملة.'),
+         [
+             t('<strong>Busy.</strong> Close duplicate tabs and wait for active downloads to finish before retrying.',
+               '<strong>العملية مشغولة.</strong> أغلق علامات التبويب المكررة وانتظر اكتمال التنزيلات الجارية قبل المحاولة مجددًا.'),
+             t('<strong>Private storage unavailable.</strong> Check disk space, write permissions and file locking with your host. Never make a backup folder public.',
+               '<strong>التخزين الخاص غير متاح.</strong> راجع المساحة وصلاحيات الكتابة وقفل الملفات مع الاستضافة. لا تضع مجلد النسخ في مسار عام.'),
+             t('<strong>Source changed or verification failed.</strong> Stop other writers. Keep your last good backup separate. Discard the failed attempt and create a fresh copy. Never restore a failed package.',
+               '<strong>تغير المصدر أو فشل التحقق.</strong> أوقف أي عمليات كتابة أخرى. احتفظ بآخر نسخة سليمة في مكان مستقل. تخلّص من المحاولة الفاشلة وأنشئ نسخة جديدة. لا تسترجع حزمة فشلت في الفحص.'),
+         ], 'usage'),
+    ]

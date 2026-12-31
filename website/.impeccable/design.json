@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T20:08:46.344579Z",
+  "title": "Design System: SiteSkiff",
+  "extensions": {
+    "colorMeta": {
+      "blue": {
+        "role": "primary",
+        "displayName": "Blue",
+        "canonical": "#0059d6",
+        "tonalRamp": [
+          "oklch(15% 0.0180 260.03)",
+          "oklch(26% 0.0480 260.03)",
+          "oklch(38% 0.0900 260.03)",
+          "oklch(49% 0.1600 260.03)",
+          "oklch(61% 0.1600 260.03)",
+          "oklch(72% 0.1200 260.03)",
+          "oklch(84% 0.0650 260.03)",
+          "oklch(95% 0.0180 260.03)"
+        ]
+      },
+      "download-start": {
+        "role": "primary",
+        "displayName": "Download Start",
+        "canonical": "#046ae8",
+        "tonalRamp": [
+          "oklch(15% 0.0180 258.56)",
+          "oklch(26% 0.0480 258.56)",
+          "oklch(38% 0.0900 258.56)",
+          "oklch(49% 0.1600 258.56)",
+          "oklch(61% 0.1600 258.56)",
+          "oklch(72% 0.1200 258.56)",
+          "oklch(84% 0.0650 258.56)",
+          "oklch(95% 0.0180 258.56)"
+        ]
+      },
+      "download-end": {
+        "role": "primary",
+        "displayName": "Download End",
+        "canonical": "#0049cb",
+        "tonalRamp": [
+          "oklch(15% 0.0180 261.80)",
+          "oklch(26% 0.0480 261.80)",
+          "oklch(38% 0.0900 261.80)",
+          "oklch(49% 0.1600 261.80)",
+          "oklch(61% 0.1600 261.80)",
+          "oklch(72% 0.1200 261.80)",
+          "oklch(84% 0.0650 261.80)",
+          "oklch(95% 0.0180 261.80)"
+        ]
+      },
+      "download-hover": {
+        "role": "primary",
+        "displayName": "Download Hover",
+        "canonical": "#004ec4",
+        "tonalRamp": [
+          "oklch(15% 0.0180 260.56)",
+          "oklch(26% 0.0480 260.56)",
+          "oklch(38% 0.0900 260.56)",
+          "oklch(49% 0.1600 260.56)",
+          "oklch(61% 0.1600 260.56)",
+          "oklch(72% 0.1200 260.56)",
+          "oklch(84% 0.0650 260.56)",
+          "oklch(95% 0.0180 260.56)"
+        ]
+      },
+      "save": {
+        "role": "primary",
+        "displayName": "Save",
+        "canonical": "#e0efff",
+        "tonalRamp": [
+          "oklch(15% 0.0180 249.85)",
+          "oklch(26% 0.0269 249.85)",
+          "oklch(38% 0.0269 249.85)",
+          "oklch(49% 0.0269 249.85)",
+          "oklch(61% 0.0269 249.85)",
+          "oklch(72% 0.0269 249.85)",
+          "oklch(84% 0.0269 249.85)",
+          "oklch(95% 0.0180 249.85)"
+        ]
+      },
+      "save-ink": {
+        "role": "primary",
+        "displayName": "Save Ink",
+        "canonical": "#054cab",
+        "tonalRamp": [
+          "oklch(15% 0.0180 258.91)",
+          "oklch(26% 0.0480 258.91)",
+          "oklch(38% 0.0900 258.91)",
+          "oklch(49% 0.1600 258.91)",
+          "oklch(61% 0.1600 258.91)",
+          "oklch(72% 0.1200 258.91)",
+          "oklch(84% 0.0650 258.91)",
+          "oklch(95% 0.0180 258.91)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0d1324",
+        "tonalRamp": [
+          "oklch(15% 0.0180 268.16)",
+          "oklch(26% 0.0359 268.16)",
+          "oklch(38% 0.0359 268.16)",
+          "oklch(49% 0.0359 268.16)",
+          "oklch(61% 0.0359 268.16)",
+          "oklch(72% 0.0359 268.16)",
+          "oklch(84% 0.0359 268.16)",
+          "oklch(95% 0.0180 268.16)"
+        ]
+      },
+      "body": {
+        "role": "neutral",
+        "displayName": "Body",
+        "canonical": "#39455c",
+        "tonalRamp": [
+          "oklch(15% 0.0180 263.13)",
+          "oklch(26% 0.0423 263.13)",
+          "oklch(38% 0.0423 263.13)",
+          "oklch(49% 0.0423 263.13)",
+          "oklch(61% 0.0423 263.13)",
+          "oklch(72% 0.0423 263.13)",
+          "oklch(84% 0.0423 263.13)",
+          "oklch(95% 0.0180 263.13)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#cddff3",
+        "tonalRamp": [
+          "oklch(15% 0.0180 251.00)",
+          "oklch(26% 0.0336 251.00)",
+          "oklch(38% 0.0336 251.00)",
+          "oklch(49% 0.0336 251.00)",
+          "oklch(61% 0.0336 251.00)",
+          "oklch(72% 0.0336 251.00)",
+          "oklch(84% 0.0336 251.00)",
+          "oklch(95% 0.0180 251.00)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#edf6ff",
+        "tonalRamp": [
+          "oklch(15% 0.0154 247.99)",
+          "oklch(26% 0.0154 247.99)",
+          "oklch(38% 0.0154 247.99)",
+          "oklch(49% 0.0154 247.99)",
+          "oklch(61% 0.0154 247.99)",
+          "oklch(72% 0.0154 247.99)",
+          "oklch(84% 0.0154 247.99)",
+          "oklch(95% 0.0154 247.99)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f8fbff",
+        "tonalRamp": [
+          "oklch(15% 0.0062 255.47)",
+          "oklch(26% 0.0062 255.47)",
+          "oklch(38% 0.0062 255.47)",
+          "oklch(49% 0.0062 255.47)",
+          "oklch(61% 0.0062 255.47)",
+          "oklch(72% 0.0062 255.47)",
+          "oklch(84% 0.0062 255.47)",
+          "oklch(95% 0.0062 255.47)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(26% 0.0000 0.00)",
+          "oklch(38% 0.0000 0.00)",
+          "oklch(49% 0.0000 0.00)",
+          "oklch(61% 0.0000 0.00)",
+          "oklch(72% 0.0000 0.00)",
+          "oklch(84% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
+        ]
+      },
+      "command": {
+        "role": "neutral",
+        "displayName": "Command",
+        "canonical": "#103162",
+        "tonalRamp": [
+          "oklch(15% 0.0180 258.55)",
+          "oklch(26% 0.0480 258.55)",
+          "oklch(38% 0.0900 258.55)",
+          "oklch(49% 0.0950 258.55)",
+          "oklch(61% 0.0950 258.55)",
+          "oklch(72% 0.0950 258.55)",
+          "oklch(84% 0.0650 258.55)",
+          "oklch(95% 0.0180 258.55)"
+        ]
+      },
+      "snippet": {
+        "role": "neutral",
+        "displayName": "Snippet",
+        "canonical": "#091f41",
+        "tonalRamp": [
+          "oklch(15% 0.0180 259.00)",
+          "oklch(26% 0.0480 259.00)",
+          "oklch(38% 0.0704 259.00)",
+          "oklch(49% 0.0704 259.00)",
+          "oklch(61% 0.0704 259.00)",
+          "oklch(72% 0.0704 259.00)",
+          "oklch(84% 0.0650 259.00)",
+          "oklch(95% 0.0180 259.00)"
+        ]
+      },
+      "code": {
+        "role": "neutral",
+        "displayName": "Code",
+        "canonical": "#f5fbff",
+        "tonalRamp": [
+          "oklch(15% 0.0083 236.56)",
+          "oklch(26% 0.0083 236.56)",
+          "oklch(38% 0.0083 236.56)",
+          "oklch(49% 0.0083 236.56)",
+          "oklch(61% 0.0083 236.56)",
+          "oklch(72% 0.0083 236.56)",
+          "oklch(84% 0.0083 236.56)",
+          "oklch(95% 0.0083 236.56)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus",
+        "canonical": "#064dbb",
+        "tonalRamp": [
+          "oklch(15% 0.0180 260.48)",
+          "oklch(26% 0.0480 260.48)",
+          "oklch(38% 0.0900 260.48)",
+          "oklch(49% 0.1600 260.48)",
+          "oklch(61% 0.1600 260.48)",
+          "oklch(72% 0.1200 260.48)",
+          "oklch(84% 0.0650 260.48)",
+          "oklch(95% 0.0180 260.48)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "English landing heading"
+      },
+      "display-ar": {
+        "displayName": "Display Arabic",
+        "purpose": "Arabic landing heading"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Homepage sections"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Guide article headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "English page text"
+      },
+      "body-ar": {
+        "displayName": "Body Arabic",
+        "purpose": "Arabic page text"
+      },
+      "guide": {
+        "displayName": "Guide",
+        "purpose": "Guide paragraphs"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "File group names"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Download and guide links"
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Terminal commands"
+      }
+    },
+    "shadows": [
+      {
+        "name": "download",
+        "value": "inset 0 1px 2px #ffffff6b,0 4px 12px #163e681c",
+        "purpose": "Plugin download link"
+      },
+      {
+        "name": "guide",
+        "value": "0 5px 14px #09569814,inset 0 0 0 1px #aecced",
+        "purpose": "Guide link"
+      },
+      {
+        "name": "language",
+        "value": "0 3px 12px #216eb51f,inset 0 1px 1px white",
+        "purpose": "Locale switch"
+      },
+      {
+        "name": "sample",
+        "value": "0 12px 40px #174c810f,inset 0 2px white",
+        "purpose": "Backup selection"
+      },
+      {
+        "name": "menu",
+        "value": "0 16px 40px #15385a30",
+        "purpose": "Expanded compact menu"
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": ".18s",
+        "purpose": "Link, button and summary color, background color and shadow"
+      },
+      {
+        "name": "disclosure",
+        "value": ".35s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Rotate the plus on open"
+      },
+      {
+        "name": "choice",
+        "value": ".42s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Settle the selected pictogram when motion is permitted"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "min-1701",
+        "value": "1701px"
+      },
+      {
+        "name": "max-1180",
+        "value": "1180px"
+      },
+      {
+        "name": "max-980",
+        "value": "980px"
+      },
+      {
+        "name": "max-800",
+        "value": "800px"
+      },
+      {
+        "name": "max-520",
+        "value": "520px"
+      },
+      {
+        "name": "max-380",
+        "value": "380px"
+      },
+      {
+        "name": "min-801",
+        "value": "801px"
+      }
+    ],
+    "focus": {
+      "outline": "3px solid #064dbb",
+      "offset": "4px",
+      "onDark": "#fff",
+      "search": "inset 0 0 0 2px var(--blue)"
+    }
+  },
+  "components": [
+    {
+      "name": "Download plugin",
+      "kind": "button",
+      "refersTo": "button-download",
+      "description": "Download the installable plugin.",
+      "html": "<a class=\"ds-btn ds-blue\" download href=\"#download\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-download\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>Download plugin</a>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-btn{display:flex;align-items:center}.ds-btn{display:inline-flex;justify-content:center;gap:.7em;padding:.66em 1.42em;min-height:48px;border-radius:1em;font-size:clamp(1rem,1.42vw,1.56rem);font-weight:700;background:#ffffffc4;box-shadow:0 5px 14px #09569814,inset 0 0 0 1px #aecced;white-space:nowrap}.ds-btn:hover,.ds-btn:active{background:white;box-shadow:0 6px 19px #15437925,inset 0 0 0 1px #739fd1}.ds-blue{color:white;background:linear-gradient(170deg,#046ae8,#0049cb);box-shadow:inset 0 1px 2px #ffffff6b,0 4px 12px #163e681c}.ds-blue:hover,.ds-blue:active{background:#004ec4;box-shadow:0 5px 18px #18345336}"
+    },
+    {
+      "name": "Read the docs",
+      "kind": "button",
+      "refersTo": "button-docs",
+      "description": "Open the guide for this language.",
+      "html": "<a class=\"ds-btn\" href=\"#docs\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-book\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1zM12 5v16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>Read the docs</a>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-btn{display:flex;align-items:center}.ds-btn{display:inline-flex;justify-content:center;gap:.7em;padding:.66em 1.42em;min-height:48px;border-radius:1em;font-size:clamp(1rem,1.42vw,1.56rem);font-weight:700;background:#ffffffc4;box-shadow:0 5px 14px #09569814,inset 0 0 0 1px #aecced;white-space:nowrap}.ds-btn:hover,.ds-btn:active{background:white;box-shadow:0 6px 19px #15437925,inset 0 0 0 1px #739fd1}"
+    },
+    {
+      "name": "Save recipe",
+      "kind": "button",
+      "refersTo": "button-save",
+      "description": "Export selected file groups as JSON.",
+      "html": "<button class=\"ds-save\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-download\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>Save recipe</button>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-save{display:flex;align-items:center}.ds-save{border-radius:12px;justify-content:center;min-height:46px;gap:.6em;padding:.55em;background:#e0efff;color:#054cab;font-weight:750;margin-top:auto}.ds-save:hover:enabled,.ds-save:active:enabled{background:#cce4ff}button:disabled{cursor:default;opacity:.7}"
+    },
+    {
+      "name": "Language switch",
+      "kind": "nav",
+      "refersTo": "language",
+      "description": "Navigate to the corresponding page in Arabic.",
+      "html": "<a class=\"ds-lang\" href=\"#ar\" lang=\"ar\" dir=\"rtl\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-globe\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2.5 12a9.5 9.5 0 1 0 19 0 9.5 9.5 0 1 0-19 0M2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>العربية</a>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-lang{display:inline-flex;align-items:center;min-height:44px}.ds-lang{gap:.62em;border-radius:32px;padding:0 1.22em;background:#ffffff90;box-shadow:0 3px 12px #216eb51f,inset 0 1px 1px white;font-size:.88em;font-weight:700}.ds-lang:lang(ar){font-family:Beiruti,sans-serif;font-size:1.08em}.ds-lang:hover,.ds-lang:active{background:white}"
+    },
+    {
+      "name": "File group",
+      "kind": "input",
+      "refersTo": "choice",
+      "description": "Toggle the sample media selection.",
+      "html": "<div class=\"ds-chooser\"><label><input type=\"checkbox\" value=\"uploads\" data-size=\"1240\" checked>\n<span class=\"ds-type\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-folder\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></span><span><strong>Media uploads</strong><small>Images, videos and local uploads</small></span>\n<bdi>1.24 GB</bdi></label></div>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-chooser bdi{display:block;line-height:1.28}.ds-chooser label{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:clamp(9px,1vw,17px);padding:clamp(5px,.39vw,9px) clamp(10px,1.24vw,22px);border:1px solid var(--line,#cddff3);border-radius:14px;background:#ffffff54;min-height:56px}.ds-chooser label:has(input:enabled):hover,.ds-chooser label:has(input:enabled):active{border-color:#95bcf4;background:white}.ds-chooser input{width:clamp(20px,1.48vw,25px);height:clamp(20px,1.48vw,25px);margin:0;accent-color:#0468ec;cursor:inherit}.ds-type{display:grid;place-items:center;font-size:clamp(18px,1.5vw,26px);width:2.12em;height:2.05em;color:var(--blue,#0059d6);border-radius:11px;background:linear-gradient(150deg,#e9f5ff,#d3e9ff)}.ds-chooser strong{display:block;line-height:1.28}.ds-chooser strong{font-weight:800;font-size:clamp(.95rem,1.07vw,1.18rem)}.ds-chooser small{display:block;line-height:1.28}.ds-chooser small{font-size:clamp(.82rem,.95vw,1.04rem);color:var(--body,#39455c)}.ds-chooser label bdi{font-size:clamp(.82rem,.95vw,1.04rem);color:var(--body,#39455c)}"
+    },
+    {
+      "name": "Guide search",
+      "kind": "input",
+      "refersTo": "guide-search",
+      "description": "Search by article content or title.",
+      "html": "<div class=\"ds-search\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-search\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0ZM15 15l6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><input aria-label=\"Search guides\" type=\"search\" id=\"search\" placeholder=\"Search guides\" autocomplete=\"off\"></div>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-search{display:flex;align-items:center;gap:.5em;border-radius:12px;border:1px solid #8faece;padding:11px 14px;color:var(--body,#39455c)}.ds-search:focus-within{box-shadow:inset 0 0 0 2px var(--blue,#0059d6)}.ds-search input{width:100%;min-width:0;outline:0;border:none;background:none;font-size:1rem}.ds-search input::placeholder{color:#51647c}.ds-search input:hover,.ds-search input:active{background:none}"
+    },
+    {
+      "name": "Guide index",
+      "kind": "nav",
+      "refersTo": "guide-nav-current",
+      "description": "Mark the guide that matches the location.",
+      "html": "<aside><nav aria-label=\"Documentation\"><a aria-current=\"location\" href=\"#install\">Install SiteSkiff</a><a href=\"#backup\">Create a backup</a></nav></aside>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}aside a{display:block;border-radius:10px;padding:10px 14px;font-weight:650}aside a:hover,aside a:active{background:var(--wash,#edf6ff);color:var(--blue,#0059d6)}aside a[aria-current]{background:var(--wash,#edf6ff);color:var(--blue,#0059d6)}"
+    },
+    {
+      "name": "Numbered step",
+      "kind": "custom",
+      "refersTo": "disclosure",
+      "description": "Expand a step in the backup journey.",
+      "html": "<details name=\"journey\" open>\n<summary><span>1</span>Build a portable backup<svg aria-hidden=\"true\" class=\"ds-icon ds-i-plus\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M5 12h14M12 5v14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></summary>\n<div><p>Choose your local files in Portable site. Review the eligible database tables, missing files and disk space before you start.</p><a class=\"ds-line\" href=\"#backup\">Create your first package <svg aria-hidden=\"true\" class=\"ds-icon ds-i-arrow\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 12h16m-7-7 7 7-7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div></details>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}details{border-bottom:1px solid var(--line,#cddff3)}summary{touch-action:manipulation}summary{cursor:pointer}summary{transition:color .18s,background-color .18s,box-shadow .18s}summary{display:flex;align-items:center;gap:18px;padding-block:24px;font-size:clamp(1.1rem,1.55vw,1.6rem);font-weight:750;letter-spacing:-.024em;line-height:1.32;list-style:none}summary:hover,summary:active{color:var(--blue,#0059d6)}summary span{display:grid;place-items:center;border-radius:50%;width:2.4rem;height:2.4rem;flex:none;color:var(--blue,#0059d6);background:var(--wash,#edf6ff);font-size:1.15rem}summary .ds-icon{margin-inline-start:auto;color:var(--blue,#0059d6);transition:transform .35s cubic-bezier(.16,1,.3,1)}details[open] summary .ds-icon{transform:rotate(45deg)}details[open] summary span{background:var(--blue,#0059d6);color:#fff}details[open] summary{padding-bottom:12px}details>div{padding-inline-start:calc(2.4rem + 18px);padding-bottom:20px}.ds-line{display:flex;align-items:center}.ds-line{min-height:44px;display:inline-flex;align-items:center}.ds-line{color:var(--blue,#0059d6);font-weight:750;gap:.48em}.ds-line:hover,.ds-line:active{text-decoration:underline}p{margin:0 0 10px;color:var(--body,#39455c)}.ds-line{display:inline-flex;align-items:center;min-height:44px}"
+    },
+    {
+      "name": "Command",
+      "kind": "custom",
+      "refersTo": "snippet",
+      "description": "Keep commands left to right in both languages.",
+      "html": "<div class=\"ds-snippet\"><code dir=\"ltr\">python3 tools/portable.py old.ssk.zip</code><button class=\"ds-copy\" aria-label=\"Copy command\"><svg aria-hidden=\"true\" class=\"ds-icon ds-i-copy\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M9 9h12v12H9zM15 5V3H3v12h2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></button><span role=\"status\"></span></div>",
+      "css": ":host{font:500 1rem/1.55 Manrope,Beiruti,sans-serif;color:var(--ink,#0d1324);font-variant-numeric:tabular-nums}a,button,input,summary,label,span,div{box-sizing:border-box}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{border:0;padding:0;background:none}button,summary,label{cursor:pointer}button,a,summary{transition:color .18s,background-color .18s,box-shadow .18s}:focus-visible{outline:3px solid #064dbb;outline-offset:4px;border-radius:5px}.ds-icon{display:inline-block;flex:none;width:1.23em;height:1.23em;vertical-align:middle}.ds-snippet{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#091f41;color:#f5fbff;padding:10px 12px 10px 20px;border-radius:12px;margin-block:12px;position:relative;direction:ltr}code{font:500 clamp(.9rem,1.1vw,1.08rem)/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.ds-copy{width:44px;height:44px;place-items:center}.ds-copy{display:grid;flex:none;border-radius:9px;background:#24416f}.ds-copy:hover,.ds-copy:active{background:#34598d}.ds-copy:focus-visible{outline-color:#fff}.ds-snippet span:empty{display:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A marked crossing",
+    "overview": "A glass skiff follows a dotted route from WordPress to a folder. The open water gives the heading room, and the wake leads into the sample backup. Keep the illustration decorative so the text and controls tell the whole story on their own.\n\nThe guides trade the horizon for a white reading surface. Blue links, crisp headings and fine dividing lines help readers find their next step in either language.",
+    "keyCharacteristics": [
+      "A full-width water scene with live text and controls.",
+      "One working sample with a running size estimate.",
+      "Matching English and Arabic page structures with native reading directions."
+    ],
+    "rules": [
+      {
+        "name": "The Focus Rule",
+        "body": "Give keyboard focus a visible blue outline on light surfaces and a white outline inside dark command panels. Search uses an inset blue ring around the field.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reading Direction Rule",
+        "body": "Set language and direction on the document. Mirror the scene and forward arrows for Arabic, keep the wordmark and commands left to right, and isolate mixed-script versions and sizes with bdi.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do share section identifiers and semantic landmarks across both languages.",
+      "Do keep the file selection animation and smooth scrolling behind the no-preference motion query.",
+      "Do preserve readable articles, commands and navigation without JavaScript."
+    ],
+    "donts": [
+      "Don't bake headings or controls into the water illustration.",
+      "Don't mirror code, the SiteSkiff wordmark or version strings.",
+      "Don't describe the sample size or saved recipe as a completed backup."
+    ]
+  }
+}

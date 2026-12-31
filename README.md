@@ -8,7 +8,7 @@ Build one portable package from WordPress content and eligible database tables. 
 
 > Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encrypted downloads and an optional Google Drive adapter are available in the lab. Live Google authorization remains unverified. Keep an independent tested backup. Files may contain secrets.
 
-[Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
+[Website and bilingual guides](website/README.md) · [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
 [Direct transfer](docs/transfer.md) connects two disposable installations over HTTPS. Approve a fingerprint at the source and pull the selected package into the private inbox. The browser handles controls only.
 
@@ -16,7 +16,9 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
-Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.\n\n## Install
+Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for six workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
+
+## Install
 
 From the repository root, build the plugin archive, then upload **siteskiff.zip** in Plugins → Add Plugin → Upload Plugin. Alternatively, copy the inner siteskiff directory into wp-content/plugins. The repository archive includes tools and documentation and is not the installation ZIP.
 
