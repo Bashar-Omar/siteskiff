@@ -37,7 +37,7 @@ final class Rows {
 		PrivateFile::check( ! $db->query( 'SHOW TRIGGERS' )->num_rows, 'triggers' );
 		foreach ( $names as $name ) {
 			$id = self::id( $name );
-			PrivateFile::check( ! $db->query( "SELECT 1 FROM $id LIMIT 1 FOR UPDATE" )->num_rows, 'occupied' );
+			PrivateFile::check( ! $db->query( "SELECT 1 FROM $id LIMIT 1 LOCK IN SHARE MODE" )->num_rows, 'occupied' );
 			$ddl = $db->query( "SHOW CREATE TABLE $id" )->fetch_row()[1];
 			PrivateFile::check( str_contains( $ddl, ') ENGINE=InnoDB' ) && ! preg_match( '/FOREIGN KEY|PARTITION BY/i', $ddl ), 'schema' );
 			$keys = $columns = $text = array();

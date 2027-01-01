@@ -64,6 +64,11 @@ try {
 	echo json_encode( rebuild( $argv ), JSON_THROW_ON_ERROR ) . "\n";
 } catch ( Throwable $e ) {
 	$reason = get_class( $e ) === RuntimeException::class && preg_match( '/^[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'local_error';
+	if ( $e instanceof mysqli_sql_exception ) {
+		$reason = 'database_' . (int) $e->getCode();
+	} elseif ( 'local_error' === $reason ) {
+		$reason .= '_' . basename( $e->getFile() ) . '_' . $e->getLine();
+	}
 	fwrite( STDERR, "Rebuild stopped ($reason). Quarantine pending files and check the private destination.\n" );
 	exit( 1 );
 }
