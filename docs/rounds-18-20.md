@@ -17,3 +17,9 @@ Local fixtures enforce permission changes during pairing, metadata consistency b
 On a disposable WP admin at 360 CSS pixels in Chromium, both Arabic and English passed keyboard navigation, clearing an unused pairing value on panel close, detection of a polite status in the browser accessibility tree, invalid package rejection, and focus restoration to the file picker after discard. These checks do not measure spoken output or substitute for a human screen reader review.
 
 Keep the project in alpha. Collect independent security and screen reader reports and a real authorized Drive rehearsal before release.
+
+## Reproducible evidence
+
+The minimum CI laboratory uses a separate synthetic WordPress 6.6 archive and clean MySQL 8.4 tables. It checks changed-plan refusal and repeat-run refusal, compares the uploaded fixture, provisions a fresh offline configuration and checks authentication and remapping. Its generated fixture cannot grant approval for an operator's recovery plan. MySQL provisioning uses session-local date compatibility and the preflight uses a shared locking read. No UPDATE grant is needed by the rebuild command.
+
+The bilingual browser exercise also covered creating a file snapshot, pausing, resuming, focus on download and returning to the selection after discard. The expected sequence is keyboard focus on resume, download, then create. Repeat with a human operator and assistive technology before crediting the accessibility gate.

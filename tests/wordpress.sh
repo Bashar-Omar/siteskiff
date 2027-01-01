@@ -36,7 +36,9 @@ define( 'WP_HTTP_BLOCK_EXTERNAL', true );
 define( 'DISABLE_WP_CRON', true );
 define( 'AUTOMATIC_UPDATER_DISABLED', true );
 PHP
-origin core install --url=http://source.test --title=Fixture --admin_user=operator --admin_email=operator@example.test --admin_password="$(openssl rand -hex 24)" --skip-email
+SSK_FIXTURE_LOGIN=$(openssl rand -hex 24)
+export SSK_FIXTURE_LOGIN
+origin core install --url=http://source.test --title=Fixture --admin_user=operator --admin_email=operator@example.test --admin_password="$SSK_FIXTURE_LOGIN" --skip-email
 python3 -m zipfile -c "$work/siteskiff.zip" siteskiff
 origin plugin install "$work/siteskiff.zip" --activate --user=operator
 if test -n "$STORE_MODE"; then
@@ -47,6 +49,7 @@ else
   unset SSK_CI_EXPORT
   source tests/rebuild.sh
 fi
+unset SSK_FIXTURE_LOGIN
 echo '{"database":"ssk_clone_ci","folder":"copied","sites":{"1":"http://copy.test"}}' >"$private/map.json"
 replica plan >"$private/plan.json"
 plan=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan"])' "$private/plan.json")
