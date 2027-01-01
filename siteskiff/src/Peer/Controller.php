@@ -46,6 +46,8 @@ final class Controller {
 	/** Public machine endpoint. Never dispatch a WordPress management command here. */
 	public function peer(): void {
 		nocache_headers();
+		header( 'Referrer-Policy: no-referrer' );
+		header( 'X-Content-Type-Options: nosniff' );
 		try {
 			Session::check( is_ssl() && 'POST' === $_SERVER['REQUEST_METHOD'] && (int) ( $_SERVER['CONTENT_LENGTH'] ?? 0 ) <= 4096 );
 			$data = wp_unslash( $_POST );
@@ -72,6 +74,8 @@ final class Controller {
 			wp_send_json_error( 'denied', 403 );
 		}
 		try {
+			nocache_headers();
+			header( 'Referrer-Policy: no-referrer' );
 			$input = wp_unslash( $_POST );
 			$verb = $input['command'] ?? '';
 			if ( 'status' === $verb ) {

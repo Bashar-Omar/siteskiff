@@ -50,3 +50,7 @@ define( 'SITESKIFF_DRIVE_KEY', 'YOUR_PRIVATE_64_HEX_CHARACTERS' );
 - The format starts with SSX1 plus CRLF, an 80-byte sodium sealed stream key and a 24-byte secretstream header. The complete prefix is associated data for each XChaCha20-Poly1305 record. A four-byte big-endian length precedes each ciphertext. Ordinary plaintext records are 1 MiB. A final record is mandatory, with no trailing bytes. The recipient public key permits encryption by anyone. Only process packages from sources you trust.
 
 References include [OAuth web flow](https://developers.google.com/identity/protocols/oauth2/web-server), [resumable Drive uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [file metadata](https://developers.google.com/workspace/drive/api/reference/rest/v3/files), [sealed boxes](https://doc.libsodium.org/public-key_cryptography/sealed_boxes) and [secretstream](https://doc.libsodium.org/secret-key_cryptography/secretstream).
+
+### Disconnect and resume
+
+Disconnect clears the local session URI, cached offset, pending consent and retry timer. It keeps the encrypted queue entries and account binding. Reconnect the original account before resuming. The client verifies an already completed remote object first. Authorization requires a WordPress session and the dedicated drive.file scope. Local removal alone does not revoke Google access. Provider tests with a real account remain pending.

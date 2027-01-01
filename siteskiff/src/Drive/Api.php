@@ -36,6 +36,7 @@ final class Api {
 	}
 
 	public function authorize( array &$s, string $session ): string {
+		self::check( '' !== $session, 'reconnect' );
 		$state = bin2hex( random_bytes( 32 ) );
 		$proof = bin2hex( random_bytes( 32 ) );
 		$s['pending'] = array( 'state' => hash( 'sha256', $state . $session ), 'proof' => $proof, 'expires' => time() + 600 );
@@ -48,7 +49,8 @@ final class Api {
 
 	public function exchange( array &$s, string $session, string $state, string $code, callable $save ): void {
 		$p = $s['pending'] ?? array();
-		self::check( $p && time() < $p['expires'] && hash_equals( $p['state'], hash( 'sha256', $state . $session ) ) && '' !== $code, 'reconnect' );
+		self::check( '' !== $session && preg_match( '/^[0-9a-f]{64}$/D', $state ) && strlen( $code ) <= 4096 &&
+			$p && time() < $p['expires'] && hash_equals( $p['state'], hash( 'sha256', $state . $session ) ) && '' !== $code, 'reconnect' );
 		unset( $s['pending'] );
 		$save( $s );
 		$credentials = $this->tokens( array( 'grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $this->redirect, 'code_verifier' => $p['proof'] ) );
@@ -75,7 +77,11 @@ final class Api {
 			http_build_query( $grant + array( 'client_id' => $this->client, 'client_secret' => $this->secret ) ) );
 		$data = json_decode( $r['body'], true, 8 );
 		self::check( $r['code'] < 500 && 429 !== $r['code'], 'retry' );
-		self::check( 200 === $r['code'] && ! empty( $data['access_token'] ) && ( ! isset( $data['scope'] ) || in_array( self::SCOPE, explode( ' ', $data['scope'] ), true ) ), 'reconnect' );
+		self::check( 200 === $r['code'] && is_string( $data['access_token'] ?? null ) &&
+			preg_match( '/^[\\x21-\\x7e]{1,8192}$/D', $data['access_token'] ) &&
+			( ! isset( $data['token_type'] ) || ( is_string( $data['token_type'] ) && 0 === strcasecmp( $data['token_type'], 'Bearer' ) ) ) &&
+			( ! isset( $data['scope'] ) || ( is_string( $data['scope'] ) && self::SCOPE === trim( $data['scope'] ) ) ) &&
+			is_string( $data['refresh_token'] ?? $grant['refresh_token'] ?? null ), 'reconnect' );
 		return array(
 			'access' => $data['access_token'], 'refresh_token' => $data['refresh_token'] ?? $grant['refresh_token'] ?? '',
 			'expires' => time() + (int) ( $data['expires_in'] ?? 3600 ) - 90,

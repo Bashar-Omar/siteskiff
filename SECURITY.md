@@ -33,3 +33,9 @@ The requirements panel is a local capability check only. Its MCP projection expo
 ## Transfer evidence
 
 A successful transfer audit checks local consistency against the digest stored when pairing. A read of an inspected package requires the receiving administrator's private inbox. A user who controls that hosting account could also change local evidence. Retain a separate trusted recovery source. Treat two sites under the same hosting user as a shared trust boundary. Never expose the private directory, transfer-receipt log or a staging database to the web.
+
+## Cold reconstruction
+
+Only a trusted, reviewed archive and independently trusted clean core and table definitions may enter the offline tool. Checksums detect changed bytes and do not establish provenance. Output may contain executable files, account hashes and integration settings. Keep the staging directory private and prevent outbound access before boot. Quarantine both stores after any interrupted commit. The tool never executes imported DDL, takes traffic, creates a login session or provisions a public configuration. See [the operator procedure](docs/rebuild.md).
+
+A change of sender privileges invalidates new pairing approvals and subsequent reads. A receiver checks the approved package identity, size and endpoint pair before opening its inbox. Disconnecting Drive forgets the local session and resets remote offsets, retaining queued encrypted data. Explicit remote revocation still requires a successful provider response.

@@ -19,7 +19,7 @@
 		inbox:translate('Review the current Import inbox before receiving another package.'),
 		envelope:translate('Enter the public key only.'),
 		busy:translate('Another worker is active. Refresh to see its progress.'),
-		revoke:'Google did not confirm revocation. Revoke access in Google Account settings.'
+		revoke:translate('Google did not confirm revocation. Revoke access in Google Account settings.')
 	};
 	let state, running = false, stop = false;
 	const size = n => (n / 1048576).toFixed(2) + ' MiB';
@@ -43,11 +43,11 @@
 		el('progress').hidden = !first;
 		el('progress').value = first ? first.offset / first.size : 0;
 		el('state').textContent = [
-			cloud.connected ? translate('Connected') : translate('Disconnected'),cloud.queue.length + ' pending',
-			first && first.kind + ' · ' + size(first.offset) + ' of ' + size(first.size),
-			cloud.last_schedule && 'Latest scheduled delivery · ' + cloud.last_schedule,
+			cloud.connected ? translate('Connected') : translate('Disconnected'),cloud.queue.length + translate(' pending'),
+			first && first.kind + ' · ' + size(first.offset) + translate(' of ') + size(first.size),
+			cloud.last_schedule && translate('Latest scheduled delivery · ') + cloud.last_schedule,
 			cloud.error && (messages[cloud.error] || cloud.error),
-			cloud.after > Date.now()/1000 && 'Retry after ' + new Date(cloud.after*1000).toLocaleTimeString()
+			cloud.after > Date.now()/1000 && translate('Retry after ') + new Date(cloud.after*1000).toLocaleTimeString()
 		].filter(Boolean).join(' · ');
 		el('history').replaceChildren(...cloud.history.map(item => {
 			const line = document.createElement('p');
@@ -65,7 +65,7 @@
 		const result = await request('status');
 		el('package').value = result.package;
 		el('download').disabled = !result.package;
-		el('ready').textContent = result.package ? translate('Ready · ') + result.package.slice(0,10) : 'Finish a portable package, then refresh.';
+		el('ready').textContent = result.package ? translate('Ready · ') + result.package.slice(0,10) : translate('Finish a portable package, then refresh.');
 		draw(result.cloud);
 	}
 	async function run(op, id) {
@@ -87,11 +87,11 @@
 					const box = await request(op, {id});
 					el('progress').hidden = false;
 					el('progress').value = box.received / box.size;
-					el('state').textContent = 'Receiving · ' + size(box.received) + ' of ' + size(box.size);
+					el('state').textContent = translate('Receiving · ') + size(box.received) + translate(' of ') + size(box.size);
 					if (box.phase === 'encrypted') {
 						document.getElementById('ssi').open = true;
 						document.getElementById('ssi-refresh').click();
-						el('state').textContent = 'Received. Unlock in Import a backup.';
+						el('state').textContent = translate('Received. Unlock in Import a backup.');
 						break;
 					}
 				} while (!stop);
@@ -124,6 +124,6 @@
 	if (location.hash === '#ss-cloud') {
 		panel.open = true;
 		const outcome = new URLSearchParams(location.search).get('drive');
-		if (outcome && outcome !== 'connected') el('error').textContent = messages[outcome] || 'Could not connect.';
+		if (outcome && outcome !== 'connected') el('error').textContent = messages[outcome] || translate('Could not connect.');
 	}
 })();

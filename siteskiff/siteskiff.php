@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SiteSkiff
  * Description: Create portable file and InnoDB packages, resumable file snapshots and component exports on single-site WordPress.
- * Version: 0.17.0-alpha.2
+ * Version: 0.20.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later

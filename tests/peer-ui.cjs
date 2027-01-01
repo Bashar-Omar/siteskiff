@@ -9,17 +9,17 @@ const source = require('node:fs').readFileSync(require.resolve('../siteskiff/pee
 async function exercise({paced, pause, refused}) {
 	const item = () => ({dataset:{}, value:'', setAttribute() {}});
 	const controls = Object.fromEntries(['issue','claim','approve','pull','revoke','cancel','status'].map(k => [k,{...item(),dataset:{op:k}}]));
-	const nodes = Object.fromEntries(['error','share','output','target','source','connect','offer','progress','pause','pace','pace-label'].map(k => ['ssp-'+k,item()]));
+	const nodes = Object.fromEntries(['error','share','output','target','source','connect','offer','progress','pause','pace','pace-label','announce','code'].map(k => ['ssp-'+k,item()]));
 	const waits = [];
 	let pulls = 0;
-	nodes.ssp = {...item(), open:true,
+	nodes.ssp = {...item(), open:true, contains:()=>false,
 		querySelectorAll:() => Object.values(controls),
 		querySelector:selector => controls[selector.split('"')[1]]};
 	nodes['ssp-pace'].checked = paced;
 	const target = {phase:'pending', size:10, received:0, id:'sample', fingerprint:'example'};
 	const respond = (data,success=true) => ({json:async()=>({success,data})});
 	vm.runInNewContext(source, {
-		document:{getElementById:key=>nodes[key]}, window:{ajaxurl:'fixture'}, URLSearchParams,
+		document:{getElementById:key=>nodes[key]}, window:{ajaxurl:'fixture',addEventListener() {}}, URLSearchParams,
 		setTimeout(done,ms) {
 			waits.push(ms);
 			if (pause) nodes['ssp-pause'].onclick();

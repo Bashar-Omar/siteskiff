@@ -146,3 +146,20 @@ foreach ( array( substr( $bytes, 0, -1 ), $bytes . 'x', substr_replace( $bytes, 
 file_put_contents( $path, $bytes );
 ensure( 'inspected' === $attempt( $key . "\n" . $public )['phase'] );
 echo "SSX1, OAuth state, refresh, quota, lost acknowledgement, Drive ranges, receipt, quarantine and unlock passed.\n";
+
+refuses( fn() => $api->authorize( $remote, '' ), 'reconnect' );
+foreach ( array( array( 'scope' => 'unrequested' ), array( 'token_type' => 'Other' ), array( 'access_token' => "invalid\nheader" ) ) as $bad ) {
+	$reply = $bad + array( 'access_token' => 'test', 'refresh_token' => 'fake' );
+	$client = new Api( 'id', 'secret', 'https://example.test', fn() => array( 'code' => 200, 'body' => json_encode( $reply ) ) );
+	$test = array();
+	parse_str( parse_url( $client->authorize( $test, 'session' ), PHP_URL_QUERY ), $query );
+	refuses( fn() => $client->exchange( $test, 'session', $query['state'], 'code', static fn() => null ), 'reconnect' );
+}
+$state = array(
+	'pending' => array(), 'credentials' => array(), 'public' => 'demo', 'auto' => true, 'failures' => 3, 'after' => time() + 60,
+	'queue' => array( array( 'id' => 'saved', 'uri' => 'private', 'probe' => true, 'offset' => 123 ) ),
+);
+Queue::disconnect( $state );
+ensure( ! array_intersect( array( 'credentials', 'public', 'pending' ), array_keys( $state ) ) && ! $state['auto'] && ! $state['after'] );
+ensure( array( array( 'id' => 'saved', 'offset' => 0 ) ) === $state['queue'] );
+echo "OAuth response policy and queued disconnect passed\n";

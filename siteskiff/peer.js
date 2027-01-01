@@ -6,7 +6,13 @@
 	if (!el('connect') || !el('pace')) return;
 	const button = op => panel.querySelector('[data-op="' + op + '"]');
 	const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-	let store = {}, stop = false, running = false;
+	let store = {}, stop = false, running = false, lastNotice = '', expiry;
+	function clearCodes() {
+		clearTimeout(expiry);
+		el('output').value = el('code').value = '';
+		el('share').hidden = true;
+	}
+	window.addEventListener('pagehide', clearCodes);
 	const errors = {
 		occupied:translate('This inbox already holds another package. Review it before pairing.'),
 		busy:translate('Another transfer or worker is active. Refresh and retry.'),
@@ -30,7 +36,8 @@
 	};
 	function render() {
 		const {source, target} = store;
-		el('source').textContent = describe(source, 'to');
+		const label = describe(source, 'to');
+		if (el('source').textContent !== label) el('source').textContent = label;
 		el('target').textContent = describe(target, 'from');
 		el('offer').hidden = !store.package || (!source.closed && source.phase !== 'empty');
 		el('connect').hidden = !target.closed && target.phase !== 'empty';
@@ -40,7 +47,12 @@
 		button('pull').textContent = target.phase === 'pulling' ? translate('Resume pull') : translate('Confirm and pull');
 		el('progress').hidden = target.phase !== 'pulling';
 		el('progress').value = target.received / target.size || 0;
-		el('progress').setAttribute('aria-valuetext', Math.floor(el('progress').value * 100) + '%');
+		const percent = Math.floor(el('progress').value * 100);
+		el('progress').setAttribute('aria-valuetext', percent + '%');
+		const notice = target.phase === 'pulling'
+			? translate('pulling') + ' · ' + (percent - percent % 10) + '%'
+			: el('target').textContent;
+		if (notice !== lastNotice) el('announce').textContent = lastNotice = notice;
 		if (source.phase !== 'issued' || el('output').dataset.id !== source.id) el('output').value = '';
 		el('share').hidden = !el('output').value;
 	}
@@ -53,21 +65,27 @@
 	}
 	async function run(op) {
 		if (running) return;
+		const owner = document.activeElement;
+		const initiated = panel.contains(owner) && op !== 'status';
 		running = true;
 		stop = false;
 		el('error').textContent = '';
 		el('pause').hidden = op !== 'pull';
+		if (initiated && op === 'pull') el('pause').focus();
 		panel.querySelectorAll('[data-op]').forEach(b => b.disabled = true);
 		try {
 			if (op === 'status') store = await request(op);
 			else if (op === 'issue') {
 				store.source = await request(op, {to:el('to').value.trim(),package:store.package});
 				el('output').dataset.id = store.source.id;
-				el('output').value = store.source.code;
+				el('output').value = panel.open ? store.source.code : '';
 				delete store.source.code;
+				clearTimeout(expiry);
+				expiry = setTimeout(clearCodes, Math.max(0, Math.min(600000, store.source.expires * 1000 - Date.now())));
 			} else if (op === 'claim') {
-				store.target = await request(op, {from:el('from').value.trim(), code:el('code').value.trim()});
+				const code = el('code').value.trim();
 				el('code').value = '';
+				store.target = await request(op, {from:el('from').value.trim(), code});
 			} else {
 				const key = ['approve','revoke'].includes(op) ? 'source' : 'target';
 				const {id, fingerprint} = store[key];
@@ -91,13 +109,21 @@
 		} catch (err) {
 			el('error').textContent = errors[err.message] || translate('Transfer interrupted. Refresh and continue from the last saved part.');
 		} finally {
+			const restore = initiated && panel.open && [document.body,owner,el('pause')].includes(document.activeElement);
 			running = false;
 			el('pause').hidden = true;
 			panel.querySelectorAll('[data-op]').forEach(b => b.disabled = false);
+			if (restore) {
+				const target = el('error').textContent ? el('error') :
+					op === 'issue' && !el('share').hidden ? el('output') :
+					['issue','approve','revoke'].includes(op) ? el('source') :
+					stop && !button('pull').hidden ? button('pull') : el('target');
+				target.focus();
+			}
 		}
 	}
 	el('pause').onclick = () => { stop = true; };
 	el('output').onclick = () => el('output').select();
 	panel.querySelectorAll('[data-op]').forEach(b => b.onclick = () => run(b.dataset.op));
-	panel.ontoggle = () => { if (panel.open) run('status'); else stop = true; };
+	panel.ontoggle = () => { if (panel.open) run('status'); else { stop = true; clearCodes(); } };
 })();

@@ -42,7 +42,10 @@ origin plugin install "$work/siteskiff.zip" --activate --user=operator
 if test -n "$STORE_MODE"; then
   source tests/store.sh
 else
+  export SSK_CI_EXPORT="$private/backup.zip"
   origin eval-file "$PWD/tests/wp-capture.php" --user=operator
+  unset SSK_CI_EXPORT
+  source tests/rebuild.sh
 fi
 echo '{"database":"ssk_clone_ci","folder":"copied","sites":{"1":"http://copy.test"}}' >"$private/map.json"
 replica plan >"$private/plan.json"

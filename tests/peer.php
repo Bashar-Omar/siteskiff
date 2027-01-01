@@ -70,7 +70,17 @@ denied( fn() => $source->serve( $read ) );
 denied( fn() => $source->manage( 5, 'approve', array( 'fingerprint' => 'different' ) + $s ) );
 denied( fn() => $source->manage( 7, 'approve', $s ) );
 denied( fn() => $receiver()->run( 'pull', $s ), 'pending' );
+$active = false;
+denied( fn() => $source->manage( 5, 'approve', $s ) );
+$active = true;
 $source->manage( 5, 'approve', $s );
+$changed = static function ( $site, $batch ) use ( $wire ) {
+	$r = $wire( $site, $batch );
+	++$r[0]['size'];
+	return $r;
+};
+denied( fn() => ( new Receiver( $vault( 'session' ), $box, $changed, $target ) )->run( 'pull', $s ), 'blocked' );
+verify( 'empty' === $box->run( 'status', array(), $target )['phase'] );
 // Hold both reader locks while another request fetches bytes. Revocation and writes must wait.
 $vault( 'grant' )->reading( function () use ( $source, $s, $read, $out ) {
 	$out->reading( function () use ( $source, $s, $read, $out ) {

@@ -46,33 +46,37 @@
 		el('open').disabled = location.protocol !== 'https:' || busy;
 		const labels = {
 			empty:translate('Inbox empty. Unfinished uploads expire after 24 hours of inactivity.'),
-			receiving: receiving ? size(job.received) + ' of ' + size(job.size) + ' received' : '',
+			receiving: receiving ? translate(busy ? 'Receiving' : 'Upload paused') + ' · ' +
+				Math.floor(job.received / job.size * 10) * 10 + '%' : '',
 			encrypted:translate('Encrypted package received. A matching recovery key is required.'),
 			uploaded:translate('Upload complete. Select Inspect to check every part and preview changes.'),
 			invalid:translate('Package rejected. Remove it and retry with a valid portable export.'),
 			inspected:translate('Verified package · best-effort capture')
 		};
-		el('status').textContent = (labels[phase] || phase) + (job.id ? ' · ' + job.id.slice(0,10) : '');
+		const notice = labels[phase] || translate(phase);
+		if (el('status').textContent !== notice) el('status').textContent = notice;
+		if (receiving) el('progress').setAttribute('aria-valuetext', size(job.received) + translate(' of ') + size(job.size));
 		if (!report) return;
 		const fields = [
 			[translate('Source'),job.source.home], [translate('Destination'),job.destination.home],
 			[translate('WordPress install'),job.source.siteurl + ' → ' + job.destination.siteurl],
 			[translate('Local content'),report.files + translate(' files · ') + size(report.bytes)],
-			[translate('Database'),report.tables + translate(' tables · ') + report.rows + ' rows'],
-			[translate('URL matches'),report.old_urls + ' source · ' + report.new_urls + ' destination'],
+			[translate('Database'),report.tables + translate(' tables · ') + report.rows + translate(' rows')],
+			[translate('URL matches'),report.old_urls + translate(' source · ') + report.new_urls + translate(' destination')],
 			['Prefix keys',report.prefix_keys],['Values needing review',report.unsupported],
-			[translate('Storage estimate'),size(report.estimated_bytes) + ' · ' + report.storage.replaceAll('_',' ')],
+			[translate('Storage estimate'),size(report.estimated_bytes) + ' · ' + translate(report.storage.replaceAll('_',' '))],
 			['Database reserve',size(report.db_reserve_estimate)],[translate('Core version'),report.core_match ? translate('Matches') : translate('Different')]
 		];
 		if (job.restore) {
 			const run = job.restore;
-			fields.push(['Restore phase',run.phase],['Scope',run.scope],['Staged content',run.tables + translate(' tables · ') + run.images + ' images']);
+			fields.push(['Restore phase',translate(run.phase)],['Scope',translate(run.scope)],['Staged content',run.tables + translate(' tables · ') + run.images + translate(' images')]);
 		}
 		el('preview').replaceChildren(...fields.map(([key,value]) => {
 			const card = document.createElement('div');
 			const label = document.createElement('small');
-			label.textContent = key;
+			label.textContent = translate(key);
 			const text = document.createElement('strong');
+			text.dir = 'auto';
 			text.textContent = value;
 			card.append(label,text);
 			return card;
@@ -81,6 +85,8 @@
 	}
 	async function run(action) {
 		if (busy) return;
+		const owner = document.activeElement;
+		const initiated = panel.contains(owner) && owner.tagName === 'BUTTON';
 		busy = true;
 		stop = false;
 		el('error').textContent = '';
@@ -90,8 +96,15 @@
 		} catch (e) {
 			el('error').textContent = messages[e.message] || translate('Interrupted. Refresh to recover the last confirmed position.');
 		} finally {
+			const restore = initiated && panel.open && [owner,document.body,el('pause')].includes(document.activeElement);
 			busy = false;
 			render();
+			if (restore) {
+				const next = el('error').textContent ? 'error' : job.phase === 'uploaded' ? 'inspect' :
+					job.phase === 'encrypted' ? 'key' : job.phase === 'empty' ? 'file' :
+					job.phase === 'receiving' && !el('upload').disabled ? 'upload' : 'status';
+				el(next).focus();
+			}
 		}
 	}
 	async function upload() {
@@ -101,6 +114,7 @@
 		if (job.phase === 'empty') await request('begin', {size:file.size});
 		if (job.phase !== 'receiving' || file.size !== job.size) throw new Error('mismatch');
 		render();
+		if (panel.open && document.activeElement === document.body) el('pause').focus();
 		const digest = async piece => hash(await piece.arrayBuffer());
 		const chain = async (prior, next) => hash(new TextEncoder().encode(prior + next));
 		let proof = '';
@@ -149,5 +163,5 @@
 		setTimeout(() => URL.revokeObjectURL(link.href),5000);
 	};
 	el('refresh').onclick = () => run(() => request('status'));
-	panel.ontoggle = () => { if (panel.open) el('refresh').click(); };
+	panel.ontoggle = () => { if (panel.open) el('refresh').click(); else stop = true; };
 })();

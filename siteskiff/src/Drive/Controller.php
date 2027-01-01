@@ -168,13 +168,8 @@ final class Controller {
 				if ( 'disconnect' === $op ) {
 					$api->revoke( $s );
 				}
-				unset( $s['credentials'], $s['public'], $s['pending'] );
-				foreach ( $s['queue'] as &$entry ) {
-					unset( $entry['uri'] );
-				}
-				unset( $entry );
-				$s['auto'] = false;
-				$s['error'] = '';
+				Queue::disconnect( $s );
+				$save( $s );
 				wp_clear_scheduled_hook( self::HOOK, array( get_current_user_id() ) );
 				return Queue::status( $s );
 			}

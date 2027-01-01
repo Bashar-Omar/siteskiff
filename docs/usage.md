@@ -70,3 +70,7 @@ Disposable GitHub runners exercised WooCommerce 11.4.1 in HPOS and legacy modes,
 ## Shared hosting exercise
 
 See the [hosting test report](hosting-lab.md) for a real HTTPS delivery between two test WordPress installations, grant revocation, interrupted batches, scheduler checks and current limits. For the read-only receiving check see [direct transfer](transfer.md).
+
+### Recovery lab update
+
+See the [cross-machine evidence and constraints](rounds-18-20.md) and [offline reconstruction procedure](rebuild.md). The new tool requires independently provisioned, trusted local schemas and a new private path. It is outside the dashboard.

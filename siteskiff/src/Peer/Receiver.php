@@ -24,6 +24,7 @@ final class Receiver {
 		$data = json_decode( base64_decode( substr( $code, 5 ), true ) ?: '', true, 3 );
 		Session::check( is_array( $data ) && array_is_list( $data ) && 3 === count( $data ), 'address' );
 		[ $from, $to, $invite ] = $data;
+		Session::check( is_string( $from ) && is_string( $to ) && is_string( $invite ), 'address' );
 		Session::check( Endpoint::site( $input['from'] ) === $from && $from !== $to && Endpoint::site( $this->target['siteurl'] ) === $to, 'address' );
 		Session::check( 'empty' === $this->inbox->run( 'status', array(), $this->target )['phase'], 'occupied' );
 		$s = array(
@@ -57,7 +58,7 @@ final class Receiver {
 			if ( 'cancel' === $verb ) {
 				try {
 					$r = $this->call( $s, 'cancel' );
-					Session::check( 'revoked' === $r['phase'] );
+					Session::check( 'revoked' === $r['phase'] && $s['id'] === ( $r['id'] ?? null ) );
 					$phase = 'revoked';
 				} catch ( \Throwable ) {
 					$phase = 'closed_locally';
@@ -68,6 +69,8 @@ final class Receiver {
 			if ( 'pending' === $s['phase'] ) {
 				$r = $this->call( $s, 'poll' );
 				Session::check( 'approved' === $r['phase'] && $s['digest'] === $r['digest'] && $s['id'] === $r['id'], 'pending' );
+				Session::check( $s['size'] === ( $r['size'] ?? null ) && ( $r['fingerprint'] ?? null ) === $s['fingerprint']
+					&& ( $r['from'] ?? null ) === $s['from'] && ( $r['to'] ?? null ) === $s['to'], 'blocked' );
 				$s['phase'] = 'pulling';
 				$s['expires'] = min( time() + 7200, (int) $r['expires'] );
 				Session::check( $s['expires'] > time() );
@@ -113,7 +116,8 @@ final class Receiver {
 			$valid = in_array( $box['phase'], array( 'uploaded', 'inspected' ), true );
 			try {
 				$r = $this->call( $s, $valid ? 'finish' : 'cancel', array( 'digest' => $s['digest'] ) );
-				Session::check( ( $valid ? 'delivered' : 'revoked' ) === $r['phase'] );
+				Session::check( ( $valid ? 'delivered' : 'revoked' ) === $r['phase'] && $s['id'] === ( $r['id'] ?? null )
+					&& $s['digest'] === ( $r['digest'] ?? null ) );
 				$phase = $valid ? 'delivered' : 'rejected';
 			} catch ( \Throwable ) {
 				$phase = 'closed_locally';

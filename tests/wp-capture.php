@@ -8,7 +8,7 @@ $uploads = wp_upload_dir();
 file_put_contents( $uploads['path'] . '/fixture.dat', random_bytes( 1500000 ) );
 $catalog = new Catalog();
 $jobs = new JobController( $catalog );
-$plan = ( new Portable\Planner( $catalog, new Database\Controller( $jobs ) ) )->build( array( 'uploads' ) );
+$plan = ( new Portable\Planner( $catalog, new Database\Controller( $jobs ) ) )->build( Portable\Planner::GROUPS );
 $engine = $jobs->engine();
 $state = $engine->start( $plan['items'], array(), $plan['scope'] );
 for ( $i = 0; $i < 80 && 'ready' !== $state['phase']; ++$i ) {
@@ -21,6 +21,13 @@ $engine->download( $state['id'], static function ( $fp, $length ) {
 	$hash = hash_init( 'sha256' );
 	if ( $length < 1500000 || hash_update_stream( $hash, $fp ) !== $length ) {
 		throw new RuntimeException( 'incomplete' );
+	}
+	if ( 'true' === getenv( 'GITHUB_ACTIONS' ) && getenv( 'SSK_CI_EXPORT' ) ) {
+		rewind( $fp );
+		$out = fopen( getenv( 'SSK_CI_EXPORT' ), 'xb' );
+		if ( stream_copy_to_stream( $fp, $out ) !== $length || ! fclose( $out ) ) {
+			throw new RuntimeException( 'short_export' );
+		}
 	}
 	echo "Portable capture completed ($length bytes)\n";
 } );

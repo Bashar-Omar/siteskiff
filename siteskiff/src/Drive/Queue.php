@@ -72,6 +72,19 @@ final class Queue {
 		return in_array( $e->getMessage(), $codes, true ) ? $e->getMessage() : 'drive';
 	}
 
+	/** A fresh authorization must start a fresh remote session. Keep the sealed local bytes. */
+	public static function disconnect( array &$state ): void {
+		unset( $state['credentials'], $state['public'], $state['pending'] );
+		foreach ( $state['queue'] as &$entry ) {
+			unset( $entry['uri'], $entry['probe'] );
+			$entry['offset'] = 0;
+		}
+		unset( $entry );
+		$state['auto'] = false;
+		$state['after'] = $state['failures'] = 0;
+		$state['error'] = '';
+	}
+
 	public static function status( array $s ): array {
 		$summary = static fn( $job ) => array_intersect_key( $job, array_flip( array( 'id', 'at', 'kind', 'name', 'size', 'offset', 'verified', 'recipient' ) ) );
 		return array(

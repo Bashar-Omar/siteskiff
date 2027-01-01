@@ -40,6 +40,7 @@ final class Source {
 			$s = Session::current( $dir, $prior );
 			if ( 'issue' === $verb ) {
 				Session::check( ! $s || isset( $s['closed'] ), 'busy' );
+				Session::check( $owner > 0 && ( $this->authorized )( $owner ) );
 				$to = Endpoint::site( $input['to'] );
 				$from = Endpoint::site( $this->site );
 				Session::check( $from !== $to, 'address' );
@@ -60,7 +61,7 @@ final class Source {
 			if ( 'revoke' === $verb ) {
 				return Session::view( Session::close( $dir, $s, 'revoked' ) );
 			}
-			Session::check( 'approve' === $verb && 'pending' === $s['phase'] && hash_equals( $s['fingerprint'], $input['fingerprint'] ) );
+			Session::check( 'approve' === $verb && ( $this->authorized )( $owner ) && 'pending' === $s['phase'] && hash_equals( $s['fingerprint'], $input['fingerprint'] ) );
 			$s['phase'] = 'approved';
 			$s['expires'] = time() + 7200;
 			Vault::checkpoint( $dir, $s );

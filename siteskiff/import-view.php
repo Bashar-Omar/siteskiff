@@ -12,8 +12,8 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 		<label><?php echo esc_html( \SiteSkiff\Language::text( 'Portable archive' ) ); ?> <input type="file" id="ssi-file" accept=".zip,.ssx"></label>
 		<button type="button" id="ssi-upload" disabled><?php echo esc_html( \SiteSkiff\Language::text( 'Upload' ) ); ?></button>
 	</div>
-	<progress id="ssi-progress" aria-label="<?php echo esc_attr( \SiteSkiff\Language::text( 'Upload progress' ) ); ?>" max="1" hidden></progress>
-	<p id="ssi-status" role="status" aria-live="polite"></p>
+	<progress id="ssi-progress" aria-describedby="ssi-status" aria-label="<?php echo esc_attr( \SiteSkiff\Language::text( 'Upload progress' ) ); ?>" max="1" hidden></progress>
+	<p id="ssi-status" tabindex="-1" aria-atomic="true" role="status" aria-live="polite"></p>
 	<div id="ssi-unlock" hidden>
 		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Only unlock on a trusted HTTPS site. This sends your recovery key to this WordPress server for this request. To keep the key offline, decrypt with tools/ssx.php and upload the recovered ZIP.' ) ); ?></p>
 		<label><?php echo esc_html( \SiteSkiff\Language::text( 'Recovery key file' ) ); ?> <input type="file" id="ssi-key" accept=".key"></label>
@@ -35,5 +35,5 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 		<button type="button" id="ssi-refresh" class="ss-secondary"><?php echo esc_html( \SiteSkiff\Language::text( 'Refresh' ) ); ?></button>
 		<button type="button" id="ssi-clear" class="ss-secondary" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Remove from inbox' ) ); ?></button>
 	</div>
-	<p id="ssi-error" role="alert"></p>
+	<p id="ssi-error" tabindex="-1" role="alert"></p>
 </details>

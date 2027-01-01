@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0-alpha.1 • 2027-01-02
+
+- Round 18 adds operator-only offline reconstruction, same-version core checks, empty table inventory, private staging and a transactional row readback. Existing SSF1, SSDB1, SSX1 and portable packages keep their formats.
+- Round 19 rechecks grant permissions, binds approved peer metadata, hardens OAuth responses and resets disconnected Drive sessions while retaining sealed queue copies.
+- Round 20 improves bilingual transfer and import announcements, pause and error focus, code clearing and inspection labels. Includes a disposable reconstruction regression in the minimum WordPress test.
+- Production recovery, independent security review, human screen-reader sessions and a live Google grant remain unverified.
+
 ## 0.17.0-alpha.2 • 2026-12-31
 
 - Added a read-only WP-CLI audit for an inspected direct transfer. It rechecks receipt sequence, per-part hashes, rolling chain, total length and the original SHA-256 digest. Successful output contains three fields and no site or archive identifiers.
