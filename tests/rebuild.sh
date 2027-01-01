@@ -20,7 +20,7 @@ GRANT SELECT, INSERT, TRIGGER ON ssk_restore_ci.* TO 'skiff_rebuild'@'%';
 SQL
 for table in $(sql --skip-column-names -e 'SHOW TABLES IN ssk_source'); do
   [[ $table =~ ^wp_[a-z_]+$ ]]
-  sql -e "CREATE TABLE ssk_restore_ci.$table LIKE ssk_source.$table"
+  sql -e "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'; CREATE TABLE ssk_restore_ci.$table LIKE ssk_source.$table"
 done
 archive=$(sha256sum "$cold/backup.zip" | cut -d ' ' -f1)
 cold_run() { php tools/rebuild.php "$1" "$cold" "$archive" ssk_restore_ci 3307 wp_ http://restored.test "${@:2}"; }
