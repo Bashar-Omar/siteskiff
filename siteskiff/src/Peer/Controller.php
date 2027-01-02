@@ -68,9 +68,8 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		\SiteSkiff\AdminRequest::verify( 'siteskiff_pair', 'nonce', is_ssl() && Import::allowed() );
+		$input = \SiteSkiff\AdminRequest::verify( 'siteskiff_pair', 'nonce', is_ssl() && Import::allowed() );
 		try {
-			$input = wp_unslash( $_POST );
 			$verb = $input['command'] ?? '';
 			if ( 'status' === $verb ) {
 				wp_send_json_success( $this->status() );

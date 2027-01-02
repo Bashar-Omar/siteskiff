@@ -89,20 +89,20 @@ final class JobController {
 	}
 
 	public function ajax(): void {
-		\SiteSkiff\AdminRequest::verify( 'siteskiff_job', 'token', self::allowed() );
-		$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
-		$id = sanitize_key( wp_unslash( $_POST['job'] ?? '' ) );
+		$input = \SiteSkiff\AdminRequest::verify( 'siteskiff_job', 'token', self::allowed() );
+		$command = $input['command'];
+		$id = sanitize_key( $input['job'] ?? '' );
 		try {
 			$browser = new FolderBrowser( $this->catalog );
 			if ( 'folders' === $command ) {
-				wp_send_json_success( $browser->children( (string) wp_unslash( $_POST['root'] ?? '' ), (string) ( $_POST['folder'] ?? '' ), (int) ( $_POST['offset'] ?? 0 ) ) );
+				wp_send_json_success( $browser->children( $input['root'] ?? '', (string) ( $input['folder'] ?? '' ), (int) ( $input['offset'] ?? 0 ) ) );
 			}
 			if ( 'media' === $command ) {
-				wp_send_json_success( FolderBrowser::media( (int) ( $_POST['offset'] ?? 0 ) ) );
+				wp_send_json_success( FolderBrowser::media( (int) ( $input['offset'] ?? 0 ) ) );
 			}
 			$engine = $this->engine();
 			if ( in_array( $command, array( 'plan', 'bundle' ), true ) ) {
-				$groups = json_decode( wp_unslash( (string) ( $_POST['groups'] ?? '[]' ) ), true, 3, JSON_THROW_ON_ERROR );
+				$groups = json_decode( $input['groups'] ?? '[]', true, 3, JSON_THROW_ON_ERROR );
 				if ( ! is_array( $groups ) || ! current_user_can( 'export' ) ) {
 					throw new \InvalidArgumentException();
 				}
@@ -111,26 +111,26 @@ final class JobController {
 				if ( 'plan' === $command ) {
 					wp_send_json_success( Portable\Planner::preview( $plan ) );
 				}
-				if ( $plan['blockers'] || '1' !== ( $_POST['private_backup'] ?? '' ) || ! hash_equals( $plan['binding'], (string) ( $_POST['binding'] ?? '' ) ) ) {
+				if ( $plan['blockers'] || '1' !== ( $input['private_backup'] ?? '' ) || ! hash_equals( $plan['binding'], (string) ( $input['binding'] ?? '' ) ) ) {
 					throw new \RuntimeException( 'stale' );
 				}
 				$this->schedule( get_current_user_id() );
 				$job = $engine->start( $plan['items'], array(), $plan['scope'] );
 			} elseif ( 'start' === $command ) {
-				$keys = json_decode( wp_unslash( (string) ( $_POST['keys'] ?? '[]' ) ), true, 4, JSON_THROW_ON_ERROR );
+				$keys = json_decode( $input['keys'] ?? '[]', true, 4, JSON_THROW_ON_ERROR );
 				if ( ! is_array( $keys ) || ! array_is_list( $keys ) ) {
 					throw new \InvalidArgumentException();
 				}
-				$filter = json_decode( wp_unslash( (string) ( $_POST['filter'] ?? '{}' ) ), true, 3, JSON_THROW_ON_ERROR );
+				$filter = json_decode( $input['filter'] ?? '{}', true, 3, JSON_THROW_ON_ERROR );
 				if ( ! is_array( $filter ) ) {
 					throw new \InvalidArgumentException();
 				}
-				$folder = (string) ( $_POST['folder'] ?? '' );
+				$folder = (string) ( $input['folder'] ?? '' );
 				$items = '' === $folder ? $this->catalog->select( $keys, true ) : $browser->select( $folder );
 				$this->schedule( get_current_user_id() );
 				$job = $engine->start( $items, $filter );
 			} else {
-				$revision = filter_var( $_POST['revision'] ?? null, FILTER_VALIDATE_INT );
+				$revision = filter_var( $input['revision'] ?? null, FILTER_VALIDATE_INT );
 				if ( 'status' !== $command && false === $revision ) {
 					throw new \RuntimeException( 'stale' );
 				}

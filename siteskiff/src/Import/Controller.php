@@ -18,10 +18,9 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		\SiteSkiff\AdminRequest::verify( 'siteskiff_import', 'token', self::allowed() );
+		$input = \SiteSkiff\AdminRequest::verify( 'siteskiff_import', 'token', self::allowed() );
 		try {
-			$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
-			$input = wp_unslash( $_POST );
+			$command = $input['command'];
 			if ( 'unlock' === $command ) {
 				Streams::check( is_ssl() && extension_loaded( 'sodium' ) && is_string( $input['key'] ?? null ) && strlen( $input['key'] ) <= 256 );
 			}

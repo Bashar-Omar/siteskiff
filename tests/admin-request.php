@@ -15,7 +15,9 @@ try {
 		$body = array( 'action' => $action, 'command' => 'status', $field => wp_create_nonce( $action ) );
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 		$_POST = $_REQUEST = $body;
-		SiteSkiff\AdminRequest::verify( $action, $field, true );
+		$_POST['sample'] = wp_slash( "editor's draft" );
+		$verified = SiteSkiff\AdminRequest::verify( $action, $field, true );
+		$check( array( 'command' => 'status', 'sample' => "editor's draft" ) === $verified, 'body normalization' );
 		foreach ( array(
 			array( 'GET', true, $body, 'denied' ),
 			array( 'POST', false, $body, 'denied' ),

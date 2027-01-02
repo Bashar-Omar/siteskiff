@@ -246,9 +246,8 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		\SiteSkiff\AdminRequest::verify( 'siteskiff_drive', 'nonce', is_ssl() && Import::allowed() );
+		$data = \SiteSkiff\AdminRequest::verify( 'siteskiff_drive', 'nonce', is_ssl() && Import::allowed() );
 		try {
-			$data = wp_unslash( $_POST );
 			wp_send_json_success( $this->command( $data['command'] ?? '', $data ) );
 		} catch ( \Throwable $e ) {
 			wp_send_json_error( Queue::error( $e ), 400 );
