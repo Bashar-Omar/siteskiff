@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0-alpha.1 • 2027-01-02
+
+- Opt in to per-administrator OAuth Web client setup over HTTPS. Match the exact callback and keep client material in the private encrypted queue record. Existing constant configuration stays supported.
+- Remove an imported client locally or revoke access and clear it. Keep encrypted queued files for the original account.
+- Record the previous build’s approved offline rebuild, application checks and independent rollback in [round 21](docs/round-21.md). The archive formats are unchanged.
+
 ## 0.20.0-alpha.1 • 2027-01-02
 
 - Round 18 adds operator-only offline reconstruction, same-version core checks, empty table inventory, private staging and a transactional row readback. Existing SSF1, SSDB1, SSX1 and portable packages keep their formats.

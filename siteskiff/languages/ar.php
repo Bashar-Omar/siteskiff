@@ -2,6 +2,16 @@
 defined( 'ABSPATH' ) || exit;
 
 return array(
+	'Client saved. Connect Google Drive with your test account.' => 'تم حفظ بيانات التطبيق. اربط Google Drive بحساب الاختبار.',
+	'Add the exact redirect below in Google Cloud. Download a fresh Web application JSON and retry.' => 'أضف عنوان إعادة التوجيه أدناه كما هو في Google Cloud. نزّل ملف JSON جديدًا لتطبيق الويب وحاول مرة أخرى.',
+	'Select a Google Web application client JSON file under 16 KiB.' => 'اختر ملف JSON لتطبيق ويب من Google بحجم أقل من 16 كيلوبايت.',
+	'A client is already saved. Disconnect it before replacing it.' => 'يوجد تطبيق محفوظ. افصل الاتصال قبل استبداله.',
+	'Check the private folder, PHP Sodium and HTTPS, then refresh.' => 'راجع المجلد الخاص وامتداد Sodium واتصال HTTPS، ثم حدّث الصفحة.',
+	'Register this exact redirect URI on a dedicated Google Web application client.' => 'سجّل عنوان إعادة التوجيه كما هو في تطبيق ويب مخصص للاختبار في Google.',
+	'Google OAuth client JSON' => 'ملف JSON لتطبيق Google OAuth',
+	'The file goes to this server. Only the client ID and secret are saved in your encrypted private folder. Disconnect to remove them.' => 'يُرسل الملف إلى خادم الموقع، ويُحفظ معرّف التطبيق وسرّه فقط في المجلد الخاص بصورة مشفّرة. افصل الاتصال لإزالتهما.',
+	'Save test client' => 'حفظ تطبيق الاختبار',
+	'Remove saved client' => 'حذف بيانات التطبيق المحفوظة',
 	'Receiving' => 'جارٍ الاستلام',
 	'Upload paused' => 'الرفع متوقف مؤقتًا',
 	' of ' => ' من ',

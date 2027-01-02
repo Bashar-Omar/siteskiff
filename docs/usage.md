@@ -2,6 +2,8 @@
 
 For a combined download follow the [portable guide](portable.md). The steps below cover the independent file capture.
 
+For optional encrypted off-site delivery see [Drive setup](drive.md). A saved OAuth client still requires Google consent before a delivery can run.
+
 ## Start with an empty test site
 
 1. Use a single-site installation with synthetic data. Confirm that your host provides a private local directory outside all served paths. Local backups on the same server can be lost with that server.

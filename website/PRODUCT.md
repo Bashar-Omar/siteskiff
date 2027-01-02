@@ -21,7 +21,7 @@ Free GPL WordPress plugin with resumable file snapshots, a private inbox and ind
 Website visitors read on phones and computers. Actual jobs run in WordPress, offline utilities or WP-CLI. The public site never handles a backup or asks for credentials.
 
 ## Capabilities and Constraints
-0.20.0-alpha.1 is for disposable single-site installations with synthetic data. Isolated selective apply requires WP-CLI and human approval. No promise of one-click recovery, real Drive authorization or production suitability.
+0.21.0-alpha.1 is for disposable single-site installations with synthetic data. Isolated selective apply requires WP-CLI and human approval. No promise of one-click recovery, real Drive authorization or production suitability.
 
 ## Evidence on Hand
 The parent repository has a PHP plugin, format readers, test fixtures, a changelog and operator guides. The marketing website has no testimonials or usage counts.

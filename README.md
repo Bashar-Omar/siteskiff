@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.20.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.21.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
@@ -17,6 +17,8 @@ Build one portable package from WordPress content and eligible database tables. 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
 Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for seven workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
+
+[Round 21](docs/round-21.md) records the independent recovery drill and the remaining release checks. The [Drive setup guide](docs/drive.md) now includes opt-in Web client import.
 
 ## Install
 

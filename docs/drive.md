@@ -24,7 +24,21 @@ To inspect a sealed portable package, upload it under **Import a backup**. Choos
 ## Optional Google Drive setup
 
 1. Enable the Drive API in your own Google Cloud test project. Configure the consent screen and test user. Create a Web application OAuth client. Register the exact HTTPS callback displayed on the dashboard, including the action query. Use the standard WordPress admin path. Keep access logs and HTTP debugging private.
-2. Generate a separate 32-byte random state key once, for example with the command below. Put the three values in private site configuration, outside version control and exports. The key is 64 lowercase hexadecimal characters. The example values are placeholders.
+2. Choose **one** configuration method. Use a dedicated project, stable address, HTTPS and native PHP Sodium. Keep the client file, recovery key and all tokens out of support messages.
+
+### Administrator Web client import
+
+Create a persistent directory owned by PHP with mode 0700 outside every served directory and export. Provide its absolute canonical path without a trailing slash in private WordPress configuration, before loading WordPress. Replace the example path.
+
+~~~php
+define( 'SITESKIFF_DRIVE_HOME', '/private/path/to/drive' );
+~~~
+
+Leave the three configuration constants below undefined. In **Tools → SiteSkiff → Encrypted backups**, use **Google OAuth client JSON** and **Save test client**. Download a fresh Web application JSON after registering the exact redirect URI. The upload is limited to 16 KiB. Desktop clients and mismatched callbacks are rejected. The file passes through PHP temporary storage. Only the ID and secret are kept in the encrypted per-site, per-administrator record. The supplied endpoints are ignored. The installation salts protect this record. Disconnect before moving the directory, rotating salts or changing the site address. **Remove saved client** clears a pending local setup. Continue with authorization below.
+
+### Configuration constants
+
+Generate a separate 32-byte random state key once, for example with the command below. Put the three values in private site configuration, outside version control and exports. The key is 64 lowercase hexadecimal characters. The example values are placeholders.
 
 ~~~sh
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
@@ -35,6 +49,8 @@ define( 'SITESKIFF_DRIVE_ID', 'YOUR_WEB_CLIENT_ID' );
 define( 'SITESKIFF_DRIVE_SECRET', 'YOUR_WEB_CLIENT_SECRET' );
 define( 'SITESKIFF_DRIVE_KEY', 'YOUR_PRIVATE_64_HEX_CHARACTERS' );
 ~~~
+
+### Authorize and use
 
 3. Use persistent private storage and a stable WordPress address. Open the panel, select **Connect Google Drive**, consent and return as the same administrator. Use the original Google account for reconnection. OAuth uses drive.file, a session-bound one-time state, PKCE and offline consent. Google testing grants can expire. Reconnect if prompted. Avoid changing the WordPress address, salts, PHP user, storage path or Drive key before disconnecting. These changes can orphan state.
 4. Enter a tested public recovery key. **Queue ready package** seals the administrator's ready portable export in a separate private file. Check the verified entry after delivery. Pick **Receive in inbox** on that installation to fetch a portable item. Re-select it after interruption to resume. On a new installation without that history, download the .ssx file from Drive manually and use the inbox.
@@ -53,4 +69,4 @@ References include [OAuth web flow](https://developers.google.com/identity/proto
 
 ### Disconnect and resume
 
-Disconnect clears the local session URI, cached offset, pending consent and retry timer. It keeps the encrypted queue entries and account binding. Reconnect the original account before resuming. The client verifies an already completed remote object first. Authorization requires a WordPress session and the dedicated drive.file scope. Local removal alone does not revoke Google access. Provider tests with a real account remain pending.
+In Web client mode, local disconnection or confirmed revocation also removes the saved client, so re-import the same client before reconnecting. Disconnect clears the local session URI, cached offset, pending consent and retry timer. It keeps the encrypted queue entries and account binding. Reconnect the original account before resuming. The client verifies an already completed remote object first. Authorization requires a WordPress session and the dedicated drive.file scope. Local removal alone does not revoke Google access. Provider tests with a real account remain pending.

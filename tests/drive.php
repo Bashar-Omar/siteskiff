@@ -163,3 +163,19 @@ Queue::disconnect( $state );
 ensure( ! array_intersect( array( 'credentials', 'public', 'pending' ), array_keys( $state ) ) && ! $state['auto'] && ! $state['after'] );
 ensure( array( array( 'id' => 'saved', 'offset' => 0 ) ) === $state['queue'] );
 echo "OAuth response policy and queued disconnect passed\n";
+
+require_once dirname( __DIR__ ) . '/siteskiff/src/Drive/WebClient.php';
+$callback = 'https://example.test/wp-admin/admin-post.php?action=siteskiff_drive_callback';
+$web = array(
+	'client_id' => 'example-123.apps.googleusercontent.com', 'client_secret' => 'fixture-test-secret',
+	'redirect_uris' => array( $callback ), 'token_uri' => 'https://ignored.example',
+);
+$parse = static fn( $data ) => SiteSkiff\Drive\WebClient::parse( json_encode( $data ), $callback );
+$parsed = $parse( array( 'web' => $web ) );
+ensure( array( 'id' => $web['client_id'], 'secret' => $web['client_secret'] ) === $parsed );
+refuses( fn() => $parse( array( 'installed' => $web ) ), 'client' );
+refuses( fn() => $parse( array( 'web' => array( 'redirect_uris' => array( $callback . '/' ) ) + $web ) ), 'callback' );
+refuses( fn() => $parse( array( 'web' => array( 'client_id' => 'wrong' ) + $web ) ), 'client' );
+refuses( fn() => $parse( array( 'web' => $web, 'filler' => str_repeat( 'x', 16384 ) ) ), 'client' );
+ensure( ! str_contains( json_encode( Queue::status( array( 'web' => $parsed, 'site' => 'test', 'queue' => array(), 'history' => array(), 'auto' => false, 'error' => '' ) ) ), 'fixture-test-secret' ) );
+echo "Client file validation, callback binding and redaction passed\n";

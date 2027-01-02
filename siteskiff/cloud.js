@@ -35,6 +35,7 @@
 		state = cloud;
 		const first = cloud.queue[0];
 		el('connected').hidden = !cloud.connected;
+		if (el('forget-client')) el('forget-client').hidden = cloud.connected;
 		action('connect').textContent = cloud.connected ? translate('Reconnect Google Drive') : translate('Connect Google Drive');
 		action('upload').hidden = !el('package').value;
 		action('schedule').textContent = cloud.auto ? translate('Disable scheduled delivery') : translate('Enable scheduled delivery');
@@ -104,6 +105,15 @@
 				if (op === 'schedule') params.enable = state.auto ? '0' : '1';
 				if (op === 'upload' || params.enable === '1') params.recipient = el('recipient').value;
 				draw(await request(op, params));
+				if (panel.dataset.client === '1' && ['disconnect','forget'].includes(op)) {
+					const url = new URL(location.href);
+					url.searchParams.delete('client_setup');
+					url.searchParams.delete('drive');
+					url.hash = 'ss-cloud';
+					history.replaceState(null, '', url);
+					location.reload();
+					return;
+				}
 			}
 			if (['upload','tick'].includes(op)) {
 				el('stop').hidden = false;

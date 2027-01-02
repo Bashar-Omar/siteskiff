@@ -4,8 +4,13 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	return;
 }
 ?>
-<details class="ss-portable ss-inbox" id="ss-cloud" data-nonce="<?php echo esc_attr( wp_create_nonce( 'siteskiff_drive' ) ); ?>">
+<details class="ss-portable ss-inbox" id="ss-cloud" data-client="<?php echo \SiteSkiff\Drive\WebClient::enabled() ? '1' : '0'; ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'siteskiff_drive' ) ); ?>">
 	<summary><?php echo esc_html( \SiteSkiff\Language::text( 'Encrypted backups' ) ); ?> <small><?php echo esc_html( \SiteSkiff\Language::text( 'Local & Google Drive' ) ); ?></small></summary>
+	<?php
+	if ( \SiteSkiff\Drive\WebClient::enabled() ) {
+		require __DIR__ . '/client-view.php';
+	}
+	?>
 	<?php if ( ! is_ssl() || ! extension_loaded( 'sodium' ) ) : ?>
 		<p><?php echo esc_html( \SiteSkiff\Language::text( 'HTTPS and PHP sodium are required. Use tools/ssx.php offline to encrypt a portable export.' ) ); ?></p>
 	<?php else : ?>
@@ -23,11 +28,16 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	<p id="ssc-ready" role="status"></p>
 	<h3>Google Drive</h3>
 	<?php if ( ! \SiteSkiff\Drive\Controller::configured() ) : ?>
+		<?php if ( ! \SiteSkiff\Drive\WebClient::enabled() ) : ?>
 		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Optional. Configure your own OAuth web client, Drive API and private configuration constants using docs/drive.md. Register this exact callback.' ) ); ?></p>
 		<code><?php echo esc_html( \SiteSkiff\Drive\Controller::redirect() ); ?></code>
+		<?php endif; ?>
 	<?php else : ?>
 		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Only encrypted files are sent to your own Drive. Check available storage and keep local copies. Enable scheduled delivery separately after configuring Local schedules. Scheduled file and database exports open with the offline tool.' ) ); ?></p>
 		<button data-cloud="connect"><?php echo esc_html( \SiteSkiff\Language::text( 'Connect Google Drive' ) ); ?></button>
+		<?php if ( \SiteSkiff\Drive\WebClient::enabled() ) : ?>
+			<button id="ssc-forget-client" data-cloud="forget" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Remove saved client' ) ); ?></button>
+		<?php endif; ?>
 		<div id="ssc-connected" hidden>
 			<button data-cloud="upload"><?php echo esc_html( \SiteSkiff\Language::text( 'Queue ready package' ) ); ?></button>
 			<button data-cloud="schedule"><?php echo esc_html( \SiteSkiff\Language::text( 'Enable scheduled delivery' ) ); ?></button>

@@ -18,6 +18,9 @@ final class Controller {
 	}
 
 	public static function has_settings(): bool {
+		if ( WebClient::enabled() ) {
+			return WebClient::ready();
+		}
 		return defined( 'SITESKIFF_DRIVE_ID' ) && defined( 'SITESKIFF_DRIVE_SECRET' ) && defined( 'SITESKIFF_DRIVE_KEY' )
 			&& SITESKIFF_DRIVE_ID && SITESKIFF_DRIVE_SECRET && preg_match( '/^[a-f0-9]{64}$/D', SITESKIFF_DRIVE_KEY );
 	}
@@ -26,11 +29,18 @@ final class Controller {
 		return admin_url( 'admin-post.php?action=siteskiff_drive_callback', 'https' );
 	}
 
-	private function api(): Api {
+	private function api( array $state ): Api {
+		if ( WebClient::enabled() ) {
+			Api::check( isset( $state['web']['id'], $state['web']['secret'] ), 'settings' );
+			return new Api( $state['web']['id'], $state['web']['secret'], self::redirect(), \Closure::fromCallable( array( Api::class, 'http' ) ) );
+		}
 		return new Api( SITESKIFF_DRIVE_ID, SITESKIFF_DRIVE_SECRET, self::redirect(), \Closure::fromCallable( array( Api::class, 'http' ) ) );
 	}
 
 	private function store(): Store {
+		if ( WebClient::enabled() ) {
+			return WebClient::store();
+		}
 		Api::check( Import::allowed() && self::configured(), 'settings' );
 		$key = hash_hmac( 'sha256', site_url() . '|' . get_current_user_id() . '|drive-v1', hex2bin( SITESKIFF_DRIVE_KEY ), true );
 		return new Store( $this->jobs->vault( null, 'drive' ), $key );
@@ -41,7 +51,7 @@ final class Controller {
 		try {
 			Api::check( is_ssl() && 'GET' === $_SERVER['REQUEST_METHOD'] );
 			$this->store()->locked( function ( &$s, $dir, $save ) {
-				$this->api()->exchange( $s, wp_get_session_token(), wp_unslash( $_GET['state'] ?? '' ), wp_unslash( $_GET['code'] ?? '' ), $save );
+				$this->api( $s )->exchange( $s, wp_get_session_token(), wp_unslash( $_GET['state'] ?? '' ), wp_unslash( $_GET['code'] ?? '' ), $save );
 				$this->arm( $s );
 			} );
 			$result = 'connected';
@@ -74,7 +84,7 @@ final class Controller {
 					return;
 				}
 				try {
-					( new Queue( new Delivery( $this->api() ) ) )->work( $s, $dir, $save );
+					( new Queue( new Delivery( $this->api( $s ) ) ) )->work( $s, $dir, $save );
 				} finally {
 					$this->arm( $s );
 				}
@@ -119,12 +129,13 @@ final class Controller {
 
 	/** Called inside the local schedule lock, after verified publication and retention. */
 	public function scheduled( string $kind, string $id, array $receipt, int $attempt = 0 ): void {
-		if ( ! self::configured() || ! in_array( $kind, array( 'files', 'database' ), true ) || ! preg_match( '/^[a-f0-9]{24}$/D', $id ) ) {
+		// For web clients, acquire the queue lock only inside the retry boundary below.
+		if ( ( ! WebClient::enabled() && ! self::configured() ) || ! in_array( $kind, array( 'files', 'database' ), true ) || ! preg_match( '/^[a-f0-9]{24}$/D', $id ) ) {
 			return;
 		}
 		try {
 			$this->store()->locked( function ( &$s, $dir, $save ) use ( $id, $kind, $receipt ) {
-				if ( ! $s['auto'] || $receipt['at'] < $s['enabled_at'] || in_array( $id, $s['copied'] ?? array(), true ) ) {
+				if ( ! isset( $s['credentials'] ) || ! $s['auto'] || $receipt['at'] < $s['enabled_at'] || in_array( $id, $s['copied'] ?? array(), true ) ) {
 					return;
 				}
 				try {
@@ -158,7 +169,7 @@ final class Controller {
 			return compact( 'package', 'cloud' );
 		}
 		return $this->store()->locked( function ( &$s, $dir, $save ) use ( $op, $input ) {
-			$api = $this->api();
+			$api = $this->api( $s );
 			$delivery = new Delivery( $api );
 			$id = $input['id'] ?? '';
 			if ( 'connect' === $op ) {
@@ -169,6 +180,9 @@ final class Controller {
 					$api->revoke( $s );
 				}
 				Queue::disconnect( $s );
+				if ( WebClient::enabled() ) {
+					unset( $s['web'] );
+				}
 				$save( $s );
 				wp_clear_scheduled_hook( self::HOOK, array( get_current_user_id() ) );
 				return Queue::status( $s );
