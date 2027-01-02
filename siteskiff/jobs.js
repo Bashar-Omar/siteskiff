@@ -5,6 +5,7 @@
 	if (!root) return;
 	const el = name => document.getElementById('ss-' + name);
 	const form = el('files');
+	if (!form) return;
 	const selected = () => [...form.querySelectorAll('input:checked')].map(node => node.value);
 	const doctor = JSON.parse(el('info').textContent);
 	const bytes = n => (n / 1048576).toFixed(2) + ' MiB';
@@ -188,7 +189,7 @@
 			render();
 			if (command !== 'status' && (document.activeElement === document.body || document.activeElement === el('pause'))) {
 				if (job.phase === 'ready') el('download').focus();
-				else if (job.phase === 'idle') el('start').focus();
+				else if (job.phase === 'idle') (picker ? el('plan') : el('start')).focus();
 				else (job.error ? el('discard') : el('resume')).focus();
 			}
 		}
@@ -294,15 +295,3 @@
 	}
 	update();
 })();
-
-document.querySelectorAll('.ss-nav a').forEach(link => {
-	link.addEventListener('click', event => {
-		const card = document.getElementById(link.hash.slice(1));
-		const target = card && !card.hidden ? card : document.getElementById('ss-files');
-		event.preventDefault();
-		if (target.tagName === 'DETAILS') target.open = true;
-		const focus = target.querySelector('summary') || target;
-		focus.focus({preventScroll:true});
-		target.scrollIntoView({block:'start'});
-	});
-});

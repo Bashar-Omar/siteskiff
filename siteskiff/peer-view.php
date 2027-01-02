@@ -12,7 +12,7 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	<p><?php echo esc_html( \SiteSkiff\Language::text( 'Use the WordPress address of each installation, including its subfolder. Compare both fingerprints privately. Only pair test sites you control.' ) ); ?></p>
 	<div class="ss-columns">
 		<section>
-			<h3><?php echo esc_html( \SiteSkiff\Language::text( '01   Send a ready package' ) ); ?></h3>
+			<h3><?php echo esc_html( \SiteSkiff\Language::text( 'Send a ready package' ) ); ?></h3>
 			<p id="ssp-source" tabindex="-1" role="status" aria-atomic="true"></p>
 			<div id="ssp-offer">
 				<label><?php echo esc_html( \SiteSkiff\Language::text( 'New WordPress address' ) ); ?> <input type="url" id="ssp-to" placeholder="https://new.example"></label>
@@ -23,7 +23,7 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 			<button data-op="revoke" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Revoke access' ) ); ?></button>
 		</section>
 		<section>
-			<h3><?php echo esc_html( \SiteSkiff\Language::text( '02   Receive in the private inbox' ) ); ?></h3>
+			<h3><?php echo esc_html( \SiteSkiff\Language::text( 'Receive in the private inbox' ) ); ?></h3>
 			<p id="ssp-target" tabindex="-1"></p>
 			<div id="ssp-connect">
 				<label><?php echo esc_html( \SiteSkiff\Language::text( 'Old WordPress address' ) ); ?> <input type="url" id="ssp-from" placeholder="https://old.example"></label>
@@ -40,6 +40,6 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	</div>
 	<div class="ss-actions"><button data-op="status"><?php echo esc_html( \SiteSkiff\Language::text( 'Refresh both panels' ) ); ?></button></div>
 	<p id="ssp-error" tabindex="-1" role="alert"></p>
-	<p><?php echo esc_html( \SiteSkiff\Language::text( 'Keep this tab open during a pull. Reopen and resume after interruptions. If blocked, disconnect, revoke at the source and upload the same .ssk.zip below. No content is applied automatically.' ) ); ?></p>
+	<p><?php echo esc_html( \SiteSkiff\Language::text( 'Keep this tab open during a pull. Reopen and resume after interruptions. If blocked, disconnect, revoke at the source and upload the same .ssk.zip in Import. No content is applied automatically.' ) ); ?></p>
 	<?php endif; ?>
 </details>

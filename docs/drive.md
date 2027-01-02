@@ -1,6 +1,6 @@
 # Encrypted backups and Google Drive
 
-**Experimental. Use synthetic data and a separate test account.** Google has been simulated in tests. No real grant, production upload, throughput or host compatibility is certified. Normal portable exports, direct transfers at rest, local schedules and extracted inspection streams remain plaintext. SiteSkiff charges no fee and does not provision billing or storage.
+**Experimental. Use synthetic data and a separate test account.** The [live trial](round-22.md) covered one authorized installation. Check compatibility on your own host. Normal portable exports, direct transfers at rest, local schedules and extracted inspection streams remain plaintext. SiteSkiff charges no fee and does not provision billing or storage.
 
 ## Keep a recovery key independently
 
@@ -17,7 +17,7 @@ python3 tools/portable.py recovered.ssk.zip
 
 Store the private recovery.key offline in two independent safe locations. Share only the SSK-PUBLIC-1 line with your own sender. Losing the original private key is permanent. A new key will not open old copies. Keep the old keys for as long as their backups exist. Test a complete recovery before enabling any automated delivery.
 
-As an alternative on a trusted HTTPS installation, open **Tools → SiteSkiff → Encrypted backups** and download a recovery key. The server generates the key for this response. Save the file, then copy **only its second line** into the public key field. The first line must stay private. Finish a portable package and refresh. Choose **Download encrypted .ssx**. Verify your saved file offline before discarding the original. Download encryption streams in a single request without HTTP range resume.
+As an alternative on a trusted HTTPS installation, open **SiteSkiff → Google Drive → Encrypted backups** and download a recovery key. The server generates the key for this response. Save the file, then copy **only its second line** into the public key field. The first line must stay private. Finish a portable package and refresh. Choose **Download encrypted .ssx**. Verify your saved file offline before discarding the original. Download encryption streams in a single request without HTTP range resume.
 
 To inspect a sealed portable package, upload it under **Import a backup**. Choose the matching key file and unlock only on a trusted HTTPS machine. This transmits the private key to that WordPress process for the request. To keep it off the server, use the offline tool first and upload the recovered ZIP. Authenticated decryption completes in private storage before normal inspection. Keep room for the encrypted file, decrypted ZIP and extracted streams. Interrupted requests can leave temporary files until retry, discard or expiry. Nothing is applied automatically. [Selective restore](restore.md) remains a separate isolated procedure.
 
@@ -34,7 +34,7 @@ Create a persistent directory owned by PHP with mode 0700 outside every served d
 define( 'SITESKIFF_DRIVE_HOME', '/private/path/to/drive' );
 ~~~
 
-Leave the three configuration constants below undefined. In **Tools → SiteSkiff → Encrypted backups**, use **Google OAuth client JSON** and **Save test client**. Download a fresh Web application JSON after registering the exact redirect URI. The upload is limited to 16 KiB. Desktop clients and mismatched callbacks are rejected. The file passes through PHP temporary storage. Only the ID and secret are kept in the encrypted per-site, per-administrator record. The supplied endpoints are ignored. The installation salts protect this record. Disconnect before moving the directory, rotating salts or changing the site address. **Remove saved client** clears a pending local setup. Continue with authorization below.
+Leave the three configuration constants below undefined. In **SiteSkiff → Google Drive → Encrypted backups**, use **Google OAuth client JSON** and **Save test client**. Download a fresh Web application JSON after registering the exact redirect URI. The upload is limited to 16 KiB. Desktop clients and mismatched callbacks are rejected. The file passes through PHP temporary storage. Only the ID and secret are kept in the encrypted per-site, per-administrator record. The supplied endpoints are ignored. The installation salts protect this record. Disconnect before moving the directory, rotating salts or changing the site address. **Remove saved client** clears a pending local setup. Continue with authorization below.
 
 ### Configuration constants
 
@@ -69,4 +69,4 @@ References include [OAuth web flow](https://developers.google.com/identity/proto
 
 ### Disconnect and resume
 
-In Web client mode, local disconnection or confirmed revocation also removes the saved client, so re-import the same client before reconnecting. Disconnect clears the local session URI, cached offset, pending consent and retry timer. It keeps the encrypted queue entries and account binding. Reconnect the original account before resuming. The client verifies an already completed remote object first. Authorization requires a WordPress session and the dedicated drive.file scope. Local removal alone does not revoke Google access. Provider tests with a real account remain pending.
+In Web client mode the default is to remove the saved client after disconnection or successful revocation. To keep the encrypted app settings only, check **Keep the encrypted client** before revoking. The next connection still requires fresh consent. Disconnect clears the local session URI, cached offset, pending consent and retry timer. It keeps the encrypted queue entries and account binding. Reconnect the original account before resuming. The client verifies an already completed remote object first. Authorization requires a WordPress session and the dedicated drive.file scope. Local removal alone does not revoke Google access. Reauthorization requires fresh user consent.

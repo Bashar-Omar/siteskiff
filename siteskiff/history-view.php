@@ -20,7 +20,7 @@ $url = admin_url( 'admin-post.php' );
 			<button name="op" value="add"><?php echo esc_html( \SiteSkiff\Language::text( 'Save point' ) ); ?></button>
 		</form>
 	<?php else : ?>
-		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Complete a File snapshot below and reload this page to add it manually.' ) ); ?></p>
+		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Complete a file snapshot in Backups and return here to add it manually.' ) ); ?></p>
 	<?php endif; ?>
 	<form method="post" action="<?php echo esc_url( $url ); ?>">
 		<?php $fields(); ?>

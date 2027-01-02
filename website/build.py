@@ -23,7 +23,9 @@ def package():
                 raise ValueError(f'Unexpected installation path {path.name}')
             if path.is_dir():
                 continue
-            if path.name != 'LICENSE' and path.suffix not in {'.php', '.js', '.css'}:
+            assets = {'mark.svg', 'sea-small.webp', 'manrope.woff2', 'beiruti.woff2', 'OFL.txt'}
+            bundled = path.parent == PLUGIN / 'assets' and path.name in assets
+            if not bundled and path.name != 'LICENSE' and path.suffix not in {'.php', '.js', '.css'}:
                 raise ValueError(f'Review plugin file before packaging {path.name}')
             entry = ZipInfo(path.relative_to(PLUGIN.parent).as_posix())
             entry.create_system = 3

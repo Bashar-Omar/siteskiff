@@ -4,7 +4,7 @@ This alpha creates a private, unencrypted .ssdb file from selected InnoDB tables
 
 ## From WordPress
 
-Open **Tools → SiteSkiff → Database export**. Review the engine and estimated sizes. Select a single table or all eligible tables, acknowledge private handling and choose **Download database**. Check disabled and missing tables. A posts table can depend on postmeta, terms, relationships, comments and accounts. Group labels cannot infer dependencies in custom plugins or WooCommerce. An export of a table includes every row.
+Open **SiteSkiff → Backups → Database export**. Review the engine and estimated sizes. Select a single table or all eligible tables, acknowledge private handling and choose **Download database**. Check disabled and missing tables. A posts table can depend on postmeta, terms, relationships, comments and accounts. Group labels cannot infer dependencies in custom plugins or WooCommerce. An export of a table includes every row.
 
 The additional export capability is required. Use standard single-site WordPress with mysqli, a dedicated schema, one unique nonempty table prefix and a working private storage probe. Avoid schemas shared by installations with overlapping prefixes. The prefix alone cannot establish ownership. Custom database drop-ins and SQLite are unsupported. Only base tables with ASCII alphanumeric or underscore suffixes qualify. Reserved siteskiff_, ss_ and numeric site prefixes are excluded. Views, triggers, routines, events, server grants and nontransactional tables are outside this format.
 

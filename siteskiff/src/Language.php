@@ -27,7 +27,7 @@ final class Language {
 		if ( in_array( $language, array( 'ar', 'en' ), true ) ) {
 			update_user_meta( get_current_user_id(), 'siteskiff_language', $language );
 		}
-		wp_safe_redirect( admin_url( 'tools.php?page=siteskiff' ) );
+		wp_safe_redirect( Admin::url( Admin::screen( $_POST['view'] ?? '' ) ) );
 		exit;
 	}
 }

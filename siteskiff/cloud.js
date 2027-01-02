@@ -52,7 +52,7 @@
 		].filter(Boolean).join(' · ');
 		el('history').replaceChildren(...cloud.history.map(item => {
 			const line = document.createElement('p');
-			line.textContent = 'Verified · ' + item.name + ' · ' + size(item.size) + ' ';
+			line.textContent = translate('Verified') + ' · ' + item.name + ' · ' + size(item.size) + ' ';
 			if (item.kind === 'portable' && cloud.connected) {
 				const pick = document.createElement('button');
 				pick.textContent = translate('Receive in inbox');
@@ -90,8 +90,7 @@
 					el('progress').value = box.received / box.size;
 					el('state').textContent = translate('Receiving · ') + size(box.received) + translate(' of ') + size(box.size);
 					if (box.phase === 'encrypted') {
-						document.getElementById('ssi').open = true;
-						document.getElementById('ssi-refresh').click();
+						location.assign(panel.dataset.inbox);
 						el('state').textContent = translate('Received. Unlock in Import a backup.');
 						break;
 					}
@@ -100,6 +99,7 @@
 			}
 			if (op !== 'tick') {
 				const params = {};
+				if (op === 'disconnect' && el('keep')?.checked) params.keep = '1';
 				if (op === 'drop') params.id = state.queue[0].id;
 				if (op === 'upload') params.id = el('package').value;
 				if (op === 'schedule') params.enable = state.auto ? '0' : '1';

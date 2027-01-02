@@ -1,6 +1,6 @@
 # Private inbox and inspection
 
-Use a synthetic single-site installation. In Tools → SiteSkiff open **Import a backup**. The current administrator needs import and export in addition to the file permissions. The inbox holds one portable package alongside the separate outbound slot.
+Use a synthetic single-site installation. In SiteSkiff open **Import a backup**. The current administrator needs import and export in addition to the file permissions. The inbox holds one portable package alongside the separate outbound slot.
 
 1. Select a SiteSkiff .ssk.zip or pick your own ready server package by its displayed ID. Server selection never accepts a path or URL. Use HTTPS or localhost for the browser digest API.
 2. Upload sends at most 1 MiB at a time, with a smaller cap for constrained WordPress hosts. Each request includes a SHA-256, job ID, revision and exact offset. The next cursor is acknowledged after the bytes and state are flushed under an exclusive lock. Pause takes effect after a chunk. After a disconnect refresh, reselect the same file and resume. The browser rereads acknowledged slices locally and checks a rolling receipt before sending more bytes.

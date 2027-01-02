@@ -1,6 +1,6 @@
 # File recovery points
 
-In Tools → SiteSkiff complete a **File snapshot**, reload and open **Recovery history**. Save the point before discarding the ready export. For the next point, create a new snapshot and save it the same way. You can change selection. A later point represents exactly its own selected files. Removed or omitted files stay absent.
+In SiteSkiff complete a **File snapshot**, reload and open **Recovery history**. Save the point before discarding the ready export. For the next point, create a new snapshot and save it the same way. You can change selection. A later point represents exactly its own selected files. Removed or omitted files stay absent.
 
 - Choose an independent base when changing policies. The first point and every seventeenth level start a new base automatically. A base allows pruning an old chain from its newest point back to its root. A referenced point is protected even if a stale page offers removal. No automatic deletion occurs.
 - Choose **Rebuild .ssk** for any point. Use the existing offline converter to make a regular ZIP. Store a complete copy off-site. This history only reconstructs files. Database recovery uses separate exports.

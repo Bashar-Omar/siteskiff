@@ -15,7 +15,7 @@ final class ReplicaPanel {
 			} );
 			return;
 		}
-		add_action( 'load-tools_page_siteskiff', array( self::class, 'assets' ) );
+		add_action( 'load-toplevel_page_siteskiff', array( self::class, 'assets' ) );
 		add_action( 'siteskiff_replica_panel', array( self::class, 'render' ) );
 	}
 

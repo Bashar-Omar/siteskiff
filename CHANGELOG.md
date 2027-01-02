@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0-alpha.1 • 2027-01-02
+
+- Move SiteSkiff to its own menu and add localized, capability-aware workspaces. Show local readiness, scheduled activity and Drive connection state.
+- Add author metadata, an Open SiteSkiff shortcut and a native View details dialog for the installed build.
+- Load job scripts by route, preserve language-switch context and open the inbox after receiving a Drive item. Optionally retain the encrypted Web client when revoking a grant.
+- Record [live Google Drive results](docs/round-22.md) including verified recovery and the quota preflight boundary.
+
 ## 0.21.0-alpha.1 • 2027-01-02
 
 - Opt in to per-administrator OAuth Web client setup over HTTPS. Match the exact callback and keep client material in the private encrypted queue record. Existing constant configuration stays supported.

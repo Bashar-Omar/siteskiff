@@ -119,7 +119,7 @@ final class Controller {
 			} else {
 				throw new \RuntimeException();
 			}
-			wp_safe_redirect( admin_url( 'tools.php?page=siteskiff&history=saved#ss-history' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=history&history=saved#ss-history' ) );
 			exit;
 		} catch ( \Throwable ) {
 			wp_die( 'Request stopped. Check snapshot selection, dependencies, confirmation, probe results and free space.', '', array( 'response' => 409, 'back_link' => true ) );

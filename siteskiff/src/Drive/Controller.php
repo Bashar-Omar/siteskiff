@@ -46,6 +46,16 @@ final class Controller {
 		return new Store( $this->jobs->vault( null, 'drive' ), $key );
 	}
 
+	/** No OAuth values or remote requests on the dashboard. */
+	public function overview(): array {
+		if ( ! Import::allowed() || ( ! WebClient::enabled() && ! self::configured() ) ) {
+			return array( 'connected' => false, 'pending' => 0, 'error' => '' );
+		}
+		return $this->store()->locked( static fn( $s ) => array(
+			'connected' => isset( $s['credentials'] ), 'pending' => count( $s['queue'] ), 'error' => $s['error'],
+		) );
+	}
+
 	public function callback(): void {
 		$result = 'reconnect';
 		try {
@@ -60,7 +70,7 @@ final class Controller {
 		}
 		nocache_headers();
 		header( 'Referrer-Policy: no-referrer' );
-		wp_safe_redirect( admin_url( 'tools.php?page=siteskiff&drive=' . $result . '#ss-cloud' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=drive&drive=' . $result . '#ss-cloud' ) );
 		exit;
 	}
 
@@ -180,7 +190,7 @@ final class Controller {
 					$api->revoke( $s );
 				}
 				Queue::disconnect( $s );
-				if ( WebClient::enabled() ) {
+				if ( WebClient::enabled() && ( 'disconnect' !== $op || '1' !== ( $input['keep'] ?? '' ) ) ) {
 					unset( $s['web'] );
 				}
 				$save( $s );

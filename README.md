@@ -2,11 +2,11 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.21.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.22.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 
-> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encrypted downloads and an optional Google Drive adapter are available in the lab. Live Google authorization remains unverified. Keep an independent tested backup. Files may contain secrets.
+> Experimental. Use a disposable site with synthetic data. Selective restore is limited to isolated test sites via WP-CLI. Direct transfer is experimental. Encrypted downloads and an optional Google Drive adapter are available in the lab. The [live Drive drill](docs/round-22.md) covered one test installation. Keep an independent tested backup. Files may contain secrets.
 
 [Interactive demo and bilingual guides](website/README.md) · [Getting started](docs/usage.md) · [Format and recovery](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [العربية](docs/arabic.md) · [Contributing](CONTRIBUTING.md)
 
@@ -16,9 +16,9 @@ Build one portable package from WordPress content and eligible database tables. 
 
 [Replica readiness](docs/replica.md#capacity-and-interruption-recovery) covers space planning, monitoring, interruption recovery and new source checks before promotion.
 
-Open **Host requirements** in Tools → SiteSkiff to check local prerequisites for seven workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
+Open **SiteSkiff → System → Host requirements** to check local prerequisites for seven workflows. The [operator guide](docs/operators.md) describes the read-only agent report and encrypted off-site recovery audits.
 
-[Round 21](docs/round-21.md) records the independent recovery drill and the remaining release checks. The [Drive setup guide](docs/drive.md) now includes opt-in Web client import.
+[Round 22](docs/round-22.md) covers Drive and the new dashboard. [Round 21](docs/round-21.md) records the independent recovery drill. The [Drive setup guide](docs/drive.md) now includes opt-in Web client import.
 
 ## Install
 
@@ -28,7 +28,7 @@ From the repository root, build the plugin archive, then upload **siteskiff.zip*
 python3 -m zipfile -c siteskiff.zip siteskiff
 ```
 
-Activate the plugin, open **Tools → SiteSkiff**, check the server and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
+Activate the plugin, open **SiteSkiff → Backups → File snapshots** and select your files. **Create snapshot** makes a resumable .ssk file. **Quick ZIP** makes a small synchronous export of plugin and theme folders.
 
 ## Restore and automate
 

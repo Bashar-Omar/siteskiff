@@ -2,7 +2,7 @@
 
 ## Schedule private copies
 
-Open **Tools → SiteSkiff → Local schedules**. The two opt-in schedules operate independently per administrator. Files include installed plugins, themes and local monthly upload folders. Database captures all eligible InnoDB tables. These produce separate .ssk and .ssdb exports. The restore lab accepts a portable .ssk.zip only.
+Open **SiteSkiff → Schedules**. The two opt-in schedules operate independently per administrator. Files include installed plugins, themes and local monthly upload folders. Database captures all eligible InnoDB tables. These produce separate .ssk and .ssdb exports. The restore lab accepts a portable .ssk.zip only.
 
 Choose a time, daily or a weekday, review the site timezone, select enable, confirm private handling and save. Use a private persistent SITESKIFF_STORAGE_DIR outside the web root. Host temp storage can disappear. Local history stays plaintext. Opt in separately to [encrypted Drive delivery](drive.md) after verifying independent recovery. Disabling stops future events and retains existing history. Recheck settings after deactivation, permission changes, timezone changes or restoring a site.
 

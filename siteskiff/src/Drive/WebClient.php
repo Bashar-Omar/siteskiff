@@ -68,7 +68,7 @@ final class WebClient {
 		} catch ( \Throwable $e ) {
 			$result = in_array( $e->getMessage(), array( 'callback', 'client', 'occupied' ), true ) ? $e->getMessage() : 'settings';
 		}
-		wp_safe_redirect( admin_url( 'tools.php?page=siteskiff&client_setup=' . $result . '#ss-cloud' ), 303 );
+		wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=drive&client_setup=' . $result . '#ss-cloud' ), 303 );
 		exit;
 	}
 }

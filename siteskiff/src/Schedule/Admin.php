@@ -24,7 +24,7 @@ final class Admin {
 				}
 				$this->runner->configure( $kind, (string) ( $_POST['time'] ?? '' ), (int) ( $_POST['day'] ?? -1 ), $enabled );
 			}
-			wp_safe_redirect( admin_url( 'tools.php?page=siteskiff&updated=schedule#ss-schedules' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=schedules&updated=schedule#ss-schedules' ) );
 			exit;
 		} catch ( \Throwable ) {
 			wp_die( 'Check private storage, consent, schedule and available copies.', '', array( 'response' => 400, 'back_link' => true ) );

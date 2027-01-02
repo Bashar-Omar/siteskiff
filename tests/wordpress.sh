@@ -41,6 +41,8 @@ export SSK_FIXTURE_LOGIN
 origin core install --url=http://source.test --title=Fixture --admin_user=operator --admin_email=operator@example.test --admin_password="$SSK_FIXTURE_LOGIN" --skip-email
 python3 -m zipfile -c "$work/siteskiff.zip" siteskiff
 origin plugin install "$work/siteskiff.zip" --activate --user=operator
+origin eval-file "$PWD/tests/workspace.php" --user=operator
+if command -v node >/dev/null; then node --check siteskiff/workspace.js; fi
 if test -n "$STORE_MODE"; then
   source tests/store.sh
 else

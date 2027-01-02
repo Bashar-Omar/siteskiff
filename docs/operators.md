@@ -43,7 +43,7 @@ SFTP configurations can specify identity_file as an absolute path to a private o
 
 ## Local prerequisites
 
-Tools → SiteSkiff → Host requirements and wp siteskiff doctor report prerequisites for snapshots, portable packages, archive uploads, receiving transfers, encrypted downloads, Drive and selective CLI recovery. These checks do not contact a remote peer or provider. A pass does not guarantee that a token works, a network route resolves, storage fits or a restore is safe. The existing private storage probe checks a write and read under a lock. A busy job can temporarily prevent it.
+SiteSkiff → System → Host requirements and wp siteskiff doctor report prerequisites for snapshots, portable packages, archive uploads, receiving transfers, encrypted downloads, Drive and selective CLI recovery. These checks do not contact a remote peer or provider. A pass does not guarantee that a token works, a network route resolves, storage fits or a restore is safe. The existing private storage probe checks a write and read under a lock. A busy job can temporarily prevent it.
 
 The optional requirements capability on tools/assistant_server.py returns only the seven Boolean outcomes. Add requirements to the operator's explicit --allow list to expose it. Remove it and restart the local bridge to revoke access. No job, approval token, path, domain, recovery key, credential, table, log or customer record is returned.
 

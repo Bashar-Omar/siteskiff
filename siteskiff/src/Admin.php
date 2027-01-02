@@ -14,29 +14,71 @@ final class Admin {
 		return JobController::allowed();
 	}
 
-	public function menu(): void {
-		if ( $this->allowed() ) {
-			$hook = add_management_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ) );
-			add_action( 'load-' . $hook, static function () {
-				$entry = dirname( __DIR__ ) . '/siteskiff.php';
-				$version = get_file_data( $entry, array( 'plugin' => 'Version' ) )['plugin'];
-				wp_enqueue_script( 'siteskiff-import', plugins_url( 'import.js', $entry ), array(), $version, true );
-				if ( Language::arabic() ) {
-					wp_add_inline_script( 'siteskiff-import', 'window.SiteSkiffStrings = ' . wp_json_encode( Language::strings(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
-				}
-				wp_enqueue_script( 'siteskiff-peer', plugins_url( 'peer.js', $entry ), array(), $version, true );
-				wp_enqueue_script( 'siteskiff-cloud', plugins_url( 'cloud.js', $entry ), array(), $version, true );
-				wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), $version );
-				wp_enqueue_script( 'siteskiff', plugins_url( 'jobs.js', $entry ), array(), $version, true );
-			} );
+	public static function screens(): array {
+		$ar = Language::arabic();
+		$pages = array(
+			'overview' => $ar ? 'نظرة عامة' : 'Overview',
+			'backup' => $ar ? 'النسخ الاحتياطي' : 'Backups',
+		);
+		if ( Import\Controller::allowed() ) {
+			$pages += array(
+				'inbox' => $ar ? 'الاستيراد' : 'Import',
+				'transfer' => $ar ? 'النقل' : 'Transfer',
+				'drive' => 'Google Drive',
+			);
 		}
+		if ( current_user_can( 'export' ) ) {
+			$pages += array( 'schedules' => $ar ? 'الجدولة' : 'Schedules', 'history' => $ar ? 'السجل' : 'History' );
+		}
+		$pages['system'] = $ar ? 'التشخيص' : 'System';
+		return $pages;
+	}
+
+	public static function screen( mixed $view ): string {
+		if ( ! is_string( $view ) ) {
+			return 'overview';
+		}
+		if ( current_user_can( 'export' ) && in_array( $view, array( 'files', 'database' ), true ) ) {
+			return $view;
+		}
+		if ( 'backup' === $view && ! current_user_can( 'export' ) ) {
+			return 'files';
+		}
+		return isset( self::screens()[ $view ] ) ? $view : 'overview';
+	}
+
+	public static function url( string $view = 'overview' ): string {
+		return add_query_arg( 'view', self::screen( $view ), admin_url( 'admin.php?page=siteskiff' ) );
+	}
+
+	public function menu(): void {
+		if ( ! $this->allowed() ) {
+			return;
+		}
+		$hook = add_menu_page( 'SiteSkiff', 'SiteSkiff', 'manage_options', 'siteskiff', array( $this, 'page' ), 'dashicons-cloud-saved', 58 );
+		add_action( 'load-' . $hook, static function () {
+			$entry = dirname( __DIR__ ) . '/siteskiff.php';
+			$version = get_file_data( $entry, array( 'plugin' => 'Version' ) )['plugin'];
+			$view = self::screen( $_GET['view'] ?? '' );
+			$scripts = array( 'backup' => 'jobs', 'files' => 'jobs', 'database' => 'jobs', 'inbox' => 'import', 'transfer' => 'peer', 'drive' => 'cloud' );
+			wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), $version );
+			wp_enqueue_script( 'siteskiff-workspace', plugins_url( 'workspace.js', $entry ), array(), $version, true );
+			if ( isset( $scripts[ $view ] ) ) {
+				$script = $scripts[ $view ];
+				wp_enqueue_script( 'siteskiff-' . $script, plugins_url( $script . '.js', $entry ), array( 'siteskiff-workspace' ), $version, true );
+				if ( Language::arabic() ) {
+					wp_add_inline_script( 'siteskiff-' . $script, 'window.SiteSkiffStrings = ' . wp_json_encode( Language::strings(), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+				}
+			}
+		} );
 	}
 
 	public function page(): void {
 		if ( ! $this->allowed() ) {
 			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
 		}
-		$items = $this->catalog->items( true );
+		$view = self::screen( $_GET['view'] ?? '' );
+		$items = 'files' === $view ? $this->catalog->items( true ) : array();
 		$doctor = $this->jobs->doctor();
 		if ( $doctor['storage'] ) {
 			try {
@@ -46,11 +88,11 @@ final class Admin {
 			}
 		}
 		try {
-			$tables = $this->database->catalog();
+			$tables = 'database' === $view ? $this->database->catalog() : array();
 		} catch ( \Throwable ) {
 			$tables = array();
 		}
-		$ready = (bool) $this->archive->temp_root();
+		$ready = 'files' === $view && (bool) $this->archive->temp_root();
 		require dirname( __DIR__ ) . '/view.php';
 	}
 

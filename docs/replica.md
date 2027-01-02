@@ -11,7 +11,7 @@ Use a disposable, trusted local installation with synthetic data. A replica is a
 
 ## Map and run
 
-Open **Tools → SiteSkiff → Private replica map** on a single site or **Network Admin → Settings → SiteSkiff** on the main network. The browser generates map.json from the destination values. The form never sends credentials or starts a job. Local validation is preliminary. The plan checks the database and complete mapping.
+Open **SiteSkiff → System → Private replica map** on a single site or **Network Admin → Settings → SiteSkiff** on the main network. The browser generates map.json from the destination values. The form never sends credentials or starts a job. Local validation is preliminary. The plan checks the database and complete mapping.
 
 Use an absolute real directory with mode 0700 outside every document root and a private map file. Example for three sites in /private/skiff/map.json. The folder must be a fresh simple name. Only distinct local .test routes are allowed. Keep home and siteurl together on each destination. Site IDs, table prefixes and shared user IDs stay unchanged.
 
