@@ -60,10 +60,9 @@ final class Controller {
 					if ( headers_sent() ) {
 						throw new \RuntimeException( 'io' );
 					}
-					nocache_headers();
+					\SiteSkiff\AdminRequest::private_response();
 					header( 'Content-Type: application/octet-stream' );
 					header( 'Content-Length: ' . $length );
-					header( 'X-Content-Type-Options: nosniff' );
 					header( 'Content-Disposition: attachment; filename="siteskiff-' . gmdate( 'Ymd-His' ) . '.ssdb"' );
 				}
 				if ( fpassthru( $fp ) !== $length ) {

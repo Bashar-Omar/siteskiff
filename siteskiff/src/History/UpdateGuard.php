@@ -122,7 +122,7 @@ final class UpdateGuard {
 				throw new \RuntimeException( 'integrity' );
 			}
 			if ( 'component' === $command ) {
-				nocache_headers();
+				\SiteSkiff\AdminRequest::private_response();
 				header( 'Content-Type: application/zip' );
 				header( 'Content-Disposition: attachment; filename="before-' . $id . '.zip"' );
 				readfile( $file );

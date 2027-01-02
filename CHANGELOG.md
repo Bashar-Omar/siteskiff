@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.0-alpha.1 • 2027-01-02
+
+- Improve progress and focus handoff for snapshots, add private code copying and preserve the manual fallback.
+- Expand native View details with a local banner, setup steps, questions, two screenshots and release notes.
+- Bind four workspace endpoints to the signed-in POST body, check upload types and apply private response headers. Escape translated labels at output.
+- Ship a lab readme with service disclosures and document [remaining evidence](docs/round-23.md).
+
 ## 0.22.0-alpha.1 • 2027-01-02
 
 - Move SiteSkiff to its own menu and add localized, capability-aware workspaces. Show local readiness, scheduled activity and Drive connection state.

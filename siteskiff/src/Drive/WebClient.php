@@ -53,11 +53,11 @@ final class WebClient {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_drive_client' );
-		nocache_headers();
-		header( 'Referrer-Policy: no-referrer' );
+		\SiteSkiff\AdminRequest::private_response();
 		try {
 			$file = $_FILES['client'] ?? array();
-			Api::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && $file['size'] <= self::MAX_BYTES &&
+			Api::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_int( $file['size'] ?? null ) && $file['size'] > 0 && $file['size'] <= self::MAX_BYTES &&
+				is_string( $file['tmp_name'] ?? null ) &&
 				is_uploaded_file( $file['tmp_name'] ), 'client' );
 			$client = self::parse( (string) file_get_contents( $file['tmp_name'], false, null, 0, self::MAX_BYTES + 1 ), Controller::redirect() );
 			self::store()->locked( static function ( &$state ) use ( $client ) {

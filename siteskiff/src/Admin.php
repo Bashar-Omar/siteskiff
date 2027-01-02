@@ -59,6 +59,7 @@ final class Admin {
 		add_action( 'load-' . $hook, static function () {
 			$entry = dirname( __DIR__ ) . '/siteskiff.php';
 			$version = get_file_data( $entry, array( 'plugin' => 'Version' ) )['plugin'];
+			AdminRequest::private_response();
 			$view = self::screen( $_GET['view'] ?? '' );
 			$scripts = array( 'backup' => 'jobs', 'files' => 'jobs', 'database' => 'jobs', 'inbox' => 'import', 'transfer' => 'peer', 'drive' => 'cloud' );
 			wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), $version );
@@ -123,9 +124,8 @@ final class Admin {
 			if ( headers_sent() || ! is_readable( $file ) ) {
 				throw new \RuntimeException();
 			}
-			nocache_headers();
+			\SiteSkiff\AdminRequest::private_response();
 			header( 'Content-Type: application/zip' );
-			header( 'X-Content-Type-Options: nosniff' );
 			header( 'Content-Disposition: attachment; filename="siteskiff-components.zip"' );
 			readfile( $file );
 			exit;

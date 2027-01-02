@@ -18,9 +18,7 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! self::allowed() || ! check_ajax_referer( 'siteskiff_import', 'token', false ) ) {
-			wp_send_json_error( 'denied', 403 );
-		}
+		\SiteSkiff\AdminRequest::verify( 'siteskiff_import', 'token', self::allowed() );
 		try {
 			$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
 			$input = wp_unslash( $_POST );
@@ -31,7 +29,8 @@ final class Controller {
 			$data = '';
 			if ( 'chunk' === $command ) {
 				$file = $_FILES['piece'] ?? array();
-				Streams::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_uploaded_file( $file['tmp_name'] ) && $file['size'] <= Inbox::CHUNK );
+				Streams::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_string( $file['tmp_name'] ?? null ) && is_uploaded_file( $file['tmp_name'] )
+					&& is_int( $file['size'] ?? null ) && $file['size'] > 0 && $file['size'] <= Inbox::CHUNK );
 				$data = file_get_contents( $file['tmp_name'], false, null, 0, Inbox::CHUNK + 1 );
 			}
 			if ( 'begin' === $command ) {

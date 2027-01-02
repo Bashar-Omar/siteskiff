@@ -25,6 +25,10 @@
 		truncated: translate('Storage is incomplete. Discard this snapshot and retry.')
 	};
 	let folder = '', generation = 0;
+	function announce(message) {
+		const status = el('announce');
+		if (status.textContent !== message) status.textContent = message;
+	}
 	let job = { phase: 'idle' }, running = false, busy = false, pause = false;
 	const filters = () => Object.fromEntries(['extensions','minimum','maximum','since'].map(key => [key, el(key).value]));
 	const parents = () => [...form.querySelectorAll('input:checked')].map(box => box.dataset.parent).filter(k => k && !selected().includes(k));
@@ -107,7 +111,7 @@
 	}
 	function selection() {
 		const missing = [...new Set(parents())];
-		el('parent').textContent = missing.length ? 'Child themes may require ' + missing.join(', ') : '';
+		el('parent').textContent = missing.length ? translate('Child themes may require ') + missing.join(', ') : '';
 		el('add').hidden = !missing.length;
 		const keys = selected();
 		el('start').disabled = busy || !keys.length || root.dataset.ready !== '1';
@@ -129,10 +133,14 @@
 		const progress = el('progress');
 		progress.max = 1;
 		if (['scan','database','package'].includes(job.phase)) progress.removeAttribute('value');
-		else progress.value = ready ? 1 : job.phase === 'verify' ? job.checked / job.written : job.bytes / (job.total || 1);
+		else progress.value = ready ? 1 : job.phase === 'verify' ? job.checked / (job.written || 1) : job.bytes / (job.total || 1);
 		el('count').textContent = job.phase === 'review' ? job.files + translate(' files · ') + bytes(job.total) + translate(' before compression') :
 			job.phase === 'scan' ? job.files + translate(' files found · total pending') :
 			job.done + ' / ' + job.files + translate(' files · ') + bytes(job.bytes) + ' / ' + bytes(job.total) + ' · ' + job.parts + translate(' parts');
+		const measured = progress.hasAttribute('value') && ['capture','verify'].includes(job.phase);
+		const milestone = measured && running && !job.paused ? Math.floor(progress.value * 4) * 25 : 0;
+		progress.setAttribute('aria-valuetext', measured ? phase + ' · ' + Math.round(progress.value * 100) + '%' : phase);
+		if (!job.error && !pause && !el('alert').textContent) announce(phase + (milestone ? ' · ' + milestone + '%' : ''));
 		el('scope').hidden = !job.portable;
 		if (job.portable) {
 			el('scope').textContent = job.tables + translate(' tables · ') + job.groups.join(', ') + ' · ' +
@@ -151,7 +159,7 @@
 		el('pause').hidden = ready || !running || !!job.error;
 		el('resume').hidden = ready || running || !!job.error;
 		el('discard').disabled = running || busy;
-		if (job.error) el('alert').textContent = messages[job.error] || 'Snapshot stopped. Discard and retry.';
+		if (job.error) el('alert').textContent = messages[job.error] || translate('Snapshot stopped. Discard and retry.');
 	}
 	async function send(command) {
 		const body = new URLSearchParams({ action: 'siteskiff_job', token: root.dataset.token, job: job.id || '', revision: String(job.revision || 0), command });
@@ -169,6 +177,8 @@
 	}
 	async function execute(command) {
 		if (busy) return;
+		const owner = document.activeElement;
+		const follow = () => command !== 'status' && [owner, document.body, el('pause')].includes(document.activeElement);
 		busy = true;
 		running = ['start','resume','bundle'].includes(command);
 		pause = false;
@@ -176,7 +186,11 @@
 		render();
 		try {
 			await send(command);
-			if (running && document.activeElement === document.body) el('pause').focus();
+			if (command === 'discard') announce(translate('Snapshot discarded. Original files are unchanged.'));
+			if (running && !job.paused && !job.error) {
+				render();
+				if (follow() && !el('pause').hidden) el('pause').focus();
+			}
 			while (running && !job.paused && !job.error && !['ready','idle'].includes(job.phase)) {
 				render();
 				if (pause) { await send('pause'); break; }
@@ -185,11 +199,16 @@
 		} catch (e) {
 			el('alert').textContent = messages[e.message] || messages.io;
 		} finally {
-			busy = running = false;
+			const restore = follow();
+			busy = running = pause = false;
 			render();
-			if (command !== 'status' && (document.activeElement === document.body || document.activeElement === el('pause'))) {
-				if (job.phase === 'ready') el('download').focus();
-				else if (job.phase === 'idle') (picker ? el('plan') : el('start')).focus();
+			if (restore) {
+				if (el('alert').textContent) el('alert').focus();
+				else if (job.phase === 'ready') el('download').focus();
+				else if (job.phase === 'idle') {
+					const next = picker ? el('plan') : el('start');
+					(next.disabled ? form.querySelector('#ss-select input:enabled') : next)?.focus();
+				}
 				else (job.error ? el('discard') : el('resume')).focus();
 			}
 		}
@@ -258,7 +277,10 @@
 	form.addEventListener('input', selection);
 	el('start').onclick = () => execute('start');
 	el('resume').onclick = () => execute('resume');
-	el('pause').onclick = () => { pause = true; };
+	el('pause').onclick = () => {
+		pause = true;
+		announce(translate('Pausing after the current step…'));
+	};
 	el('discard').onclick = () => {
 		if (window.confirm(translate('Remove this local snapshot and all its checkpoints? Original files will stay in place.'))) execute('discard');
 	};

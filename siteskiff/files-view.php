@@ -16,8 +16,9 @@ defined( 'ABSPATH' ) || exit;
 		<p><?php echo esc_html( sprintf( 'PHP %s · memory %s · ZIP %s · compression %s · private storage %s · free %s', $doctor['php'], $doctor['memory'], $doctor['zip'] ? 'yes' : 'no', $doctor['zlib'] ? 'yes' : 'no', $doctor['storage'] ? 'ready' : 'unavailable or busy', null === $doctor['free'] ? 'unknown' : size_format( $doctor['free'] ) ) ); ?></p>
 		<button type="button" id="ss-report"><?php echo esc_html( \SiteSkiff\Language::text( 'Download redacted report' ) ); ?></button>
 		<script type="application/json" id="ss-info"><?php echo wp_json_encode( $doctor, JSON_HEX_TAG | JSON_HEX_AMP ); ?></script></details>
+		<span id="ss-announce" class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true"></span>
 		<div id="ss-job" hidden>
-			<strong id="ss-phase" role="status" aria-live="polite" aria-atomic="true"></strong>
+			<strong id="ss-phase"></strong>
 			<progress id="ss-progress" aria-label="<?php echo esc_attr( \SiteSkiff\Language::text( 'Current phase' ) ); ?>" aria-describedby="ss-count"></progress>
 			<p id="ss-count"></p><p id="ss-scope" hidden></p>
 			<details id="ss-skips"><summary><?php echo esc_html( \SiteSkiff\Language::text( 'Exclusions' ) ); ?></summary><pre></pre></details>
@@ -29,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
 				<button type="button" id="ss-discard"><?php echo esc_html( \SiteSkiff\Language::text( 'Discard' ) ); ?></button>
 			</div>
 		</div>
-		<p id="ss-alert" role="alert"></p>
+		<p id="ss-alert" tabindex="-1" role="alert"></p>
 		<?php if ( ! $doctor['storage'] && empty( $doctor['busy'] ) ) : ?>
 			<p><?php echo esc_html( \SiteSkiff\Language::text( 'Resumable snapshots require 64-bit PHP and private storage with file locks outside the web root. Check SITESKIFF_STORAGE_DIR.' ) ); ?></p>
 		<?php endif; ?>

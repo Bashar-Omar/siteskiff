@@ -1,0 +1,29 @@
+/* Only enqueued for our installed-build information iframe. Core owns navigation. */
+@font-face{font-family:Skiff;src:url(assets/manrope.woff2) format("woff2");font-display:swap}
+#plugin-information-scrollable #plugin-information-title.with-banner{
+	height:clamp(142px,32.38vw,250px);display:flex;align-items:center;
+	padding:0 6%;background-color:#edf7ff;background-position:center 54%;direction:ltr;
+}
+#plugin-information-scrollable #plugin-information-title.with-banner div.vignette{
+	height:100%;background:linear-gradient(90deg,#eef7ff 0%,#eef7ffed 25%,transparent 58%);box-shadow:none;
+}
+#plugin-information-scrollable #plugin-information-title.with-banner h2{
+	background:none;color:#122e48;font:800 clamp(28px,6vw,48px)/1.3 Skiff,sans-serif;
+	letter-spacing:-.055em;margin:0;padding:0;box-shadow:none;text-shadow:none;
+}
+#plugin-information-scrollable #plugin-information-title.with-banner h2::before{
+	content:"";display:block;width:1.38em;height:.86em;margin:0 0 .16em;background:url(assets/mark.svg) left/contain no-repeat;
+}
+#plugin-information-scrollable #plugin-information-tabs.with-banner{padding:0 2%;background:white;display:flex;flex-wrap:wrap;height:auto;gap:0 4px}
+#plugin-information-scrollable #plugin-information-tabs.with-banner a{height:auto;margin:0;border:0;border-bottom:3px solid transparent;line-height:2.9;padding:0 10px;color:#385269}
+#plugin-information-scrollable #plugin-information-tabs.with-banner a.current{padding-top:0;border-color:#1265ad;color:#0c4b8c;font-weight:600}
+#plugin-information-scrollable #plugin-information-tabs.with-banner a:focus-visible,.sk-info a:focus-visible{outline:2px solid #1265ad;outline-offset:-2px}
+#section-holder .sk-info{color:#354c60;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+#section-holder .sk-info-ar{direction:rtl;text-align:right;font-size:15px}
+#section-holder .sk-info h3{font-size:1.26em;line-height:1.4;color:#12314b;margin:1em 0 .5em}
+#section-holder .sk-info p,#section-holder .sk-info li{font-size:inherit;line-height:inherit;margin:0 0 .7em}
+#section-holder .sk-info ul,#section-holder .sk-info ol{padding:0;padding-inline-start:1.35em;margin:1em 0}
+#section-holder .sk-info li::marker{color:#16699d}
+#section-holder .sk-info img{width:100%;height:auto;display:block;border-radius:10px}
+#plugin-information-content.with-banner a{color:#105e97;text-underline-offset:3px}
+@media(max-width:500px){#plugin-information-scrollable #plugin-information-tabs.with-banner a{padding:0 6px}#plugin-information-scrollable #plugin-information-title.with-banner{background-position:55% 56%}}

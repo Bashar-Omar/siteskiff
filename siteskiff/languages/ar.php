@@ -2,6 +2,13 @@
 defined( 'ABSPATH' ) || exit;
 
 return array(
+	'Copy private code' => 'نسخ الرمز الخاص',
+	'Code copied. Clear your clipboard after pairing.' => 'اتنسخ الرمز. امسح الحافظة بعد الربط.',
+	'Clipboard unavailable. Select and copy the code in the next field.' => 'الحافظة غير متاحة. حدّد الرمز في الحقل التالي وانسخه.',
+	'Snapshot discarded. Original files are unchanged.' => 'تم حذف النسخة المؤقتة. الملفات الأصلية لم تتغيّر.',
+	'Child themes may require ' => 'قد تحتاج القوالب الفرعية إلى ',
+	'Snapshot stopped. Discard and retry.' => 'توقف النسخ. احذف النسخة المؤقتة وحاول مجددًا.',
+	'Pausing after the current step…' => 'جارٍ الإيقاف بعد الخطوة الحالية…',
 	'Client saved. Connect Google Drive with your test account.' => 'تم حفظ بيانات التطبيق. اربط Google Drive بحساب الاختبار.',
 	'Add the exact redirect below in Google Cloud. Download a fresh Web application JSON and retry.' => 'أضف عنوان إعادة التوجيه أدناه كما هو في Google Cloud. نزّل ملف JSON جديدًا لتطبيق الويب وحاول مرة أخرى.',
 	'Select a Google Web application client JSON file under 16 KiB.' => 'اختر ملف JSON لتطبيق ويب من Google بحجم أقل من 16 كيلوبايت.',

@@ -2,7 +2,9 @@
 
 [![Checks](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml/badge.svg)](https://github.com/Bashar-Omar/siteskiff/actions/workflows/lab.yml)
 
-**0.22.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+**0.23.0-alpha.1 · portable file and InnoDB backups for single-site WordPress**
+
+[Round 23 review kit](docs/round-23.md) · 23/25 release criteria evidenced. Human assistive technology and independent security review remain open.
 
 Build one portable package from WordPress content and eligible database tables. Or choose individual plugins, themes and locally stored media by month. Pause a long export, come back to the same account and resume from a saved checkpoint. Verify the download offline and turn it into a regular ZIP.
 

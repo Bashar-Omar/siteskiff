@@ -14,8 +14,7 @@ final class Download {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_seal' );
-		nocache_headers();
-		header( 'X-Content-Type-Options: nosniff' );
+		\SiteSkiff\AdminRequest::private_response();
 		try {
 			if ( 'key' === ( $_POST['mode'] ?? '' ) ) {
 				$key = Envelope::generate();

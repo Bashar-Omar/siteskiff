@@ -18,7 +18,11 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 				<label><?php echo esc_html( \SiteSkiff\Language::text( 'New WordPress address' ) ); ?> <input type="url" id="ssp-to" placeholder="https://new.example"></label>
 				<button data-op="issue"><?php echo esc_html( \SiteSkiff\Language::text( 'Create 10-minute code' ) ); ?></button>
 			</div>
-			<label id="ssp-share" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Copy once and keep private' ) ); ?> <textarea id="ssp-output" dir="ltr" autocomplete="off" readonly rows="3" spellcheck="false"></textarea></label>
+			<div id="ssp-share" hidden>
+				<button type="button" id="ssp-copy"><?php echo esc_html( \SiteSkiff\Language::text( 'Copy private code' ) ); ?></button>
+				<span role="status" id="ssp-copied"></span>
+				<label><?php echo esc_html( \SiteSkiff\Language::text( 'Copy once and keep private' ) ); ?> <textarea id="ssp-output" dir="ltr" autocomplete="off" readonly rows="3" spellcheck="false"></textarea></label>
+			</div>
 			<button data-op="approve" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Fingerprints match · approve' ) ); ?></button>
 			<button data-op="revoke" hidden><?php echo esc_html( \SiteSkiff\Language::text( 'Revoke access' ) ); ?></button>
 		</section>

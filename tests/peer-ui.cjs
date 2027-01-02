@@ -9,7 +9,7 @@ const source = require('node:fs').readFileSync(require.resolve('../siteskiff/pee
 async function exercise({paced, pause, refused}) {
 	const item = () => ({dataset:{}, value:'', setAttribute() {}});
 	const controls = Object.fromEntries(['issue','claim','approve','pull','revoke','cancel','status'].map(k => [k,{...item(),dataset:{op:k}}]));
-	const nodes = Object.fromEntries(['error','share','output','target','source','connect','offer','progress','pause','pace','pace-label','announce','code'].map(k => ['ssp-'+k,item()]));
+	const nodes = Object.fromEntries(['error','share','copy','copied','output','target','source','connect','offer','progress','pause','pace','pace-label','announce','code'].map(k => ['ssp-'+k,item()]));
 	const waits = [];
 	let pulls = 0;
 	nodes.ssp = {...item(), open:true, contains:()=>false,

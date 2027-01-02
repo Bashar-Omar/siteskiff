@@ -3,7 +3,7 @@ use SiteSkiff\{Admin,Dashboard,Language};
 
 defined( 'ABSPATH' ) || exit;
 $arabic = Language::arabic();
-$tr = static fn( $en, $ar ) => esc_html( $arabic ? $ar : $en );
+$tr = static fn( $en, $ar ) => $arabic ? $ar : $en;
 $pages = Admin::screens();
 $active = in_array( $view, array( 'files', 'database' ), true ) ? 'backup' : $view;
 $entry = __DIR__ . '/siteskiff.php';
@@ -55,7 +55,7 @@ switch ( $view ) {
 		break;
 	case 'transfer':
 		require __DIR__ . '/peer-view.php';
-		echo '<a class="ss-cross" href="' . esc_url( Admin::url( 'inbox' ) ) . '">' . $tr( 'Open the import inbox', 'فتح صندوق الاستيراد' ) . '</a>';
+		echo '<a class="ss-cross" href="' . esc_url( Admin::url( 'inbox' ) ) . '">' . esc_html( $tr( 'Open the import inbox', 'فتح صندوق الاستيراد' ) ) . '</a>';
 		break;
 	case 'inbox':
 		require __DIR__ . '/import-view.php';

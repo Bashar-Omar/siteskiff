@@ -89,9 +89,7 @@ final class JobController {
 	}
 
 	public function ajax(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! self::allowed() || ! check_ajax_referer( 'siteskiff_job', 'token', false ) ) {
-			wp_send_json_error( 'denied', 403 );
-		}
+		\SiteSkiff\AdminRequest::verify( 'siteskiff_job', 'token', self::allowed() );
 		$command = sanitize_key( wp_unslash( $_POST['command'] ?? '' ) );
 		$id = sanitize_key( wp_unslash( $_POST['job'] ?? '' ) );
 		try {
@@ -182,10 +180,9 @@ final class JobController {
 				if ( empty( $state['portable'] ) || 'review' !== $state['phase'] || ! hash_equals( $state['id'], $id ) ) {
 					throw new \RuntimeException( 'stale' );
 				}
-				nocache_headers();
+				\SiteSkiff\AdminRequest::private_response();
 				header( 'Content-Type: application/octet-stream' );
 				header( 'Content-Disposition: attachment; filename="siteskiff-review.jsonl"' );
-				header( 'X-Content-Type-Options: nosniff' );
 				foreach ( Portable\Review::records( $dir, $state ) as $row ) {
 					echo wp_json_encode( $row ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSONL download.
 				}
@@ -212,10 +209,9 @@ final class JobController {
 					$range = '';
 				}
 				$bounds = self::range( $range, $length );
-				nocache_headers();
+				\SiteSkiff\AdminRequest::private_response();
 				header( 'Accept-Ranges: bytes' );
 				header( 'ETag: ' . $etag );
-				header( 'X-Content-Type-Options: nosniff' );
 				if ( null === $bounds ) {
 					status_header( 416 );
 					header( 'Content-Range: bytes */' . $length );

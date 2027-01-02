@@ -100,7 +100,7 @@ final class Controller {
 				} );
 			} elseif ( 'download' === $op ) {
 				$chain->recover( $id, static function ( $fp, $point ) {
-					nocache_headers();
+					\SiteSkiff\AdminRequest::private_response();
 					header( 'Content-Type: application/octet-stream' );
 					header( 'Content-Length: ' . $point['size'] );
 					header( 'Content-Disposition: attachment; filename="history-' . $point['id'] . '.ssk"' );

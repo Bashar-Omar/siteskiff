@@ -29,6 +29,9 @@ foreach ( array_merge( array_keys( SiteSkiff\Admin::screens() ), array( 'files',
 foreach ( array( null, array(), 'unlisted', '../inbox' ) as $bad ) {
 	$check( 'overview' === SiteSkiff\Admin::screen( $bad ), 'unlisted route' );
 }
+$check( array( "description", "installation", "faq", "screenshots", "changelog" ) === array_keys( $details->sections ), "information tabs" );
+$check( str_contains( $details->banners["low"], "/siteskiff/assets/" ) && 2 === substr_count( $details->sections["screenshots"], "<img " ), "local media" );
+require __DIR__ . "/admin-request.php";
 wp_set_current_user( 0 );
 $check( 'overview' === SiteSkiff\Admin::screen( 'drive' ) && 'overview' === SiteSkiff\Admin::screen( 'database' ), 'capabilities' );
 echo "PASS admin routes, capabilities and plugin information\n";

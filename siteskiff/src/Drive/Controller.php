@@ -68,8 +68,7 @@ final class Controller {
 		} catch ( \Throwable $e ) {
 			$result = Queue::error( $e );
 		}
-		nocache_headers();
-		header( 'Referrer-Policy: no-referrer' );
+		\SiteSkiff\AdminRequest::private_response();
 		wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=drive&drive=' . $result . '#ss-cloud' ) );
 		exit;
 	}
@@ -247,9 +246,7 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		if ( ! is_ssl() || 'POST' !== $_SERVER['REQUEST_METHOD'] || ! Import::allowed() || ! check_ajax_referer( 'siteskiff_drive', 'nonce', false ) ) {
-			wp_send_json_error( 'denied', 403 );
-		}
+		\SiteSkiff\AdminRequest::verify( 'siteskiff_drive', 'nonce', is_ssl() && Import::allowed() );
 		try {
 			$data = wp_unslash( $_POST );
 			wp_send_json_success( $this->command( $data['command'] ?? '', $data ) );

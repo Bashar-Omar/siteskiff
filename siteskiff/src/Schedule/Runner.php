@@ -190,7 +190,7 @@ final class Runner {
 			if ( ! is_file( $path ) || is_link( $path ) || $s['history'][ $id ]['hash'] !== hash_file( 'sha256', $path ) ) {
 				throw new \RuntimeException( 'corrupt' );
 			}
-			nocache_headers();
+			\SiteSkiff\AdminRequest::private_response();
 			header( 'Content-Type: application/octet-stream' );
 			header( 'Content-Length: ' . filesize( $path ) );
 			header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . ( 'files' === $kind ? '.ssk' : '.ssdb' ) . '"' );

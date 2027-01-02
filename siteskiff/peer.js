@@ -9,6 +9,7 @@
 	let store = {}, stop = false, running = false, lastNotice = '', expiry;
 	function clearCodes() {
 		clearTimeout(expiry);
+		el('copied').textContent = '';
 		el('output').value = el('code').value = '';
 		el('share').hidden = true;
 	}
@@ -77,6 +78,7 @@
 			if (op === 'status') store = await request(op);
 			else if (op === 'issue') {
 				store.source = await request(op, {to:el('to').value.trim(),package:store.package});
+				el('copied').textContent = '';
 				el('output').dataset.id = store.source.id;
 				el('output').value = panel.open ? store.source.code : '';
 				delete store.source.code;
@@ -115,7 +117,7 @@
 			panel.querySelectorAll('[data-op]').forEach(b => b.disabled = false);
 			if (restore) {
 				const target = el('error').textContent ? el('error') :
-					op === 'issue' && !el('share').hidden ? el('output') :
+					op === 'issue' && !el('share').hidden ? el('copy') :
 					['issue','approve','revoke'].includes(op) ? el('source') :
 					stop && !button('pull').hidden ? button('pull') : el('target');
 				target.focus();
@@ -123,6 +125,19 @@
 		}
 	}
 	el('pause').onclick = () => { stop = true; };
+	// Never announce a secret or automatically focus the text field.
+	el('copy').onclick = async () => {
+		const id = el('output').dataset.id;
+		if (!panel.open || !el('output').value) return;
+		let message;
+		try {
+			await navigator.clipboard.writeText(el('output').value);
+			message = translate('Code copied. Clear your clipboard after pairing.');
+		} catch {
+			message = translate('Clipboard unavailable. Select and copy the code in the next field.');
+		}
+		if (panel.open && !el('share').hidden && id === el('output').dataset.id) el('copied').textContent = message;
+	};
 	el('output').onclick = () => el('output').select();
 	panel.querySelectorAll('[data-op]').forEach(b => b.onclick = () => run(b.dataset.op));
 	panel.ontoggle = () => { if (panel.open) run('status'); else { stop = true; clearCodes(); } };
