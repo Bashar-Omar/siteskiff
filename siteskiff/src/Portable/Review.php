@@ -10,6 +10,7 @@ defined( 'ABSPATH' ) || exit;
 final class Review {
 	public static function records( string $dir, array $state ): \Generator {
 		$scope = $state['scope'];
+		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- This is a JSONL report field in the existing format, never a post query.
 		yield array( 'include' => $scope['include'], 'exclude' => $scope['omit'], 'tables' => $scope['tables'] );
 		foreach ( array( 'inventory' => 'index_size', 'exclusions' => 'exclude_size' ) as $file => $field ) {
 			$fp = Vault::open( $dir . '/' . $file, 'rb' );

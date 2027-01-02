@@ -1,7 +1,10 @@
 <?php
 namespace SiteSkiff\Lab;
 
+use SiteSkiff\MediaInventory;
+
 defined( 'ABSPATH' ) || exit;
+require_once dirname( __DIR__ ) . '/MediaInventory.php';
 
 /** Run in the isolated clone. Return counts and blog IDs, never usernames, URLs or paths. */
 final class ReplicaHealth {
@@ -30,7 +33,6 @@ final class ReplicaHealth {
 	}
 
 	private static function site( int $id, string $url ): array {
-		global $wpdb;
 		$route = ReplicaMap::destination( $url );
 		$blog = is_multisite() ? get_site( $id ) : null;
 		$addresses = get_option( 'home' ) === $url && get_option( 'siteurl' ) === $url
@@ -51,19 +53,19 @@ final class ReplicaHealth {
 		$attachments = $broken = $last = 0;
 		$root = realpath( wp_get_upload_dir()['basedir'] );
 		do {
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type='attachment' AND ID>%d ORDER BY ID LIMIT 200", $last ) );
-			PrivateFile::check( ! $wpdb->last_error, 'attachment_query' );
-			foreach ( $ids as $attachment ) {
-				$last = (int) $attachment;
+			$rows = MediaInventory::page( $last, true );
+			foreach ( $rows as $row ) {
+				$last = (int) $row->ID;
 				++$attachments;
-				$file = get_attached_file( $last, true );
-				$path = $file && ! wp_is_stream( $file ) ? realpath( $file ) : false;
+				$file = (string) $row->relative_path;
+				$path = $root && $file && ! wp_is_stream( $file ) && ! str_contains( $file, "\0" )
+					? realpath( path_is_absolute( $file ) ? $file : $root . '/' . $file ) : false;
 				if ( ! $root || ! $path || ! str_starts_with( $path, $root . '/' ) || ! is_file( $path ) ) {
 					++$broken;
 				}
 			}
 			wp_cache_flush_runtime();
-		} while ( 200 === count( $ids ) );
+		} while ( MediaInventory::LIMIT === count( $rows ) );
 		return array(
 			'ok' => $addresses && $theme_ok && $admins && ! $missing && ! $broken,
 			'routes' => $addresses, 'theme' => $theme_ok, 'administrator' => $admins,

@@ -11,6 +11,10 @@ final class Offline {
 		return parse_url( $url );
 	}
 
+	public function rmdir( string $path, bool $recursive ): bool {
+		return ! $recursive && rmdir( $path );
+	}
+
 	public function chmod( string $path, int $mode ): bool {
 		return chmod( $path, $mode );
 	}

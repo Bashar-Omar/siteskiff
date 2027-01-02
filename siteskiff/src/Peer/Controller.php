@@ -48,16 +48,13 @@ final class Controller {
 		\SiteSkiff\AdminRequest::private_response();
 		try {
 			Session::check( is_ssl() && 'POST' === \SiteSkiff\AdminRequest::method() && absint( $_SERVER['CONTENT_LENGTH'] ?? 0 ) <= 4096 );
-			$data = wp_unslash( $_POST );
-			Session::check( count( $data ) <= 12 && is_string( $data['session'] ?? null ) );
-			foreach ( $data as $value ) {
-				Session::check( is_string( $value ) && strlen( $value ) <= 1024 );
-			}
 			$key = 'ssk_peer_' . substr( hash( 'sha256', sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ), 0, 24 );
 			$hits = (int) get_transient( $key );
 			if ( $hits >= 12 ) {
 				wp_send_json_error( 'slow', 429 );
 			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Machine requests require a one-use invite or scoped session grant verified by Source::serve.
+			$data = Session::request( wp_unslash( $_POST ) );
 			wp_send_json_success( $this->source()->serve( $data ) );
 		} catch ( \Throwable $e ) {
 			if ( 'busy' === $e->getMessage() ) {

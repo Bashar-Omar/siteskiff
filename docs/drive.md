@@ -4,7 +4,7 @@
 
 ## Keep a recovery key independently
 
-Use 64-bit PHP 8.2+ with sodium. Work in a private directory on a filesystem supporting hard links. Use fresh output names. The offline utility loads only siteskiff/src/Crypto/Envelope.php from this checkout. Keep those two files together with their relative paths. It does not load WordPress or require Google.
+Use 64-bit PHP 8.2+ with sodium. Work in a private directory on a filesystem supporting hard links. Use fresh output names. The offline utility loads siteskiff/src/Crypto/Envelope.php and siteskiff/src/StreamWriter.php from this checkout. Keep the CLI and both files together with their relative paths. It does not load WordPress or require Google.
 
 ~~~sh
 umask 077

@@ -61,13 +61,15 @@ final class Controller {
 	public function callback(): void {
 		$result = 'reconnect';
 		try {
-			Api::check( is_ssl() && 'GET' === \SiteSkiff\AdminRequest::method() );
+			Api::check( Import::allowed() && is_ssl() && 'GET' === \SiteSkiff\AdminRequest::method() );
 			// The provider cannot issue a WordPress nonce. Api::exchange consumes the
 			// one-time state bound to this session before redeeming the OAuth code.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Google returns single-use, session-bound OAuth state verified in Api::exchange before redemption.
 			$query = wp_unslash( $_GET );
 			$state = $query['state'] ?? null;
 			$code = $query['code'] ?? null;
-			Api::check( is_string( $state ) && is_string( $code ) && preg_match( '/^[!-~]{1,4096}$/D', $code ), 'reconnect' );
+			Api::check( is_string( $state ) && preg_match( '/^[a-f0-9]{64}$/D', $state ) && ! isset( $query['error'] )
+				&& is_string( $code ) && preg_match( '/^[!-~]{1,4096}$/D', $code ), 'reconnect' );
 			$this->store()->locked( function ( &$s, $dir, $save ) use ( $state, $code ) {
 				$this->api( $s )->exchange( $s, wp_get_session_token(), $state, $code, $save );
 				$this->arm( $s );

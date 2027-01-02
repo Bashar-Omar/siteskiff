@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Crypto;
 
+require_once dirname( __DIR__ ) . '/StreamWriter.php';
+
 /** Standalone SSX1 codec. Only the offline recipient holds a long-term decryption key. */
 final class Envelope {
 	public const MAGIC = "SSX1\r\n";
@@ -40,12 +42,7 @@ final class Envelope {
 	}
 
 	private static function write( $out, string $bytes ): void {
-		$offset = 0;
-		while ( $offset < strlen( $bytes ) ) {
-			$n = fwrite( $out, substr( $bytes, $offset ) );
-			self::check( (bool) $n );
-			$offset += $n;
-		}
+		self::check( \SiteSkiff\StreamWriter::write( $out, $bytes ) );
 	}
 
 	private static function read( $in, int $size ): string {

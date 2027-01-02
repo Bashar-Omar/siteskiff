@@ -20,6 +20,23 @@ function denied( callable $fn, string $code = 'denied' ): void {
 		verify( $code === $e->getMessage() );
 	}
 }
+$wire_request = static fn( $body ) => SiteSkiff\Peer\Session::request( $body );
+$base_fields = array( 'action' => 'siteskiff_peer', 'session' => str_repeat( 'a', 64 ), 'to' => 'https://peer.test' );
+foreach ( array( 'poll', 'cancel', 'claim', 'read', 'finish' ) as $verb ) {
+	$fields = match ( $verb ) {
+		'claim' => array( 'invite' => str_repeat( 'b', 64 ) ),
+		'finish' => array( 'digest' => str_repeat( 'c', 64 ) ),
+		'read' => array( 'part' => '65535' ),
+		default => array(),
+	};
+	$body = $base_fields + array( 'verb' => $verb ) + $fields;
+	verify( $verb === $wire_request( $body )['verb'] );
+	denied( fn() => $wire_request( $body + array( 'owner' => '1' ) ) );
+	denied( fn() => $wire_request( array( 'session' => array() ) + $body ) );
+}
+foreach ( array( '00', '65536', '-1', '1.5', array(), ' 1' ) as $part ) {
+	denied( fn() => $wire_request( $base_fields + array( 'verb' => 'read', 'part' => $part ) ) );
+}
 $root = sys_get_temp_dir() . '/ssk-peer-' . bin2hex( random_bytes( 8 ) );
 mkdir( $root, 0700 );
 register_shutdown_function( static function () use ( $root ) {
@@ -55,7 +72,8 @@ $wire = function ( $site, $batch ) use ( $source, $from, &$claim, &$corrupt ) {
 		if ( 'claim' === $input['verb'] ) {
 			$claim = $input;
 		}
-		$result[] = $source->serve( $input );
+		$request = SiteSkiff\Peer\Session::request( array( 'action' => 'siteskiff_peer' ) + array_map( 'strval', $input ) );
+			$result[] = $source->serve( $request );
 	}
 	if ( ! empty( $corrupt ) && count( $result ) > 1 ) {
 		$result[1]['data'] = 'bad';

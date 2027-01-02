@@ -2,6 +2,7 @@
 namespace SiteSkiff;
 defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/Failure.php';
+require_once __DIR__ . '/StreamWriter.php';
 
 /**
  * Local disk operations shared by the plugin and cold recovery CLI.
@@ -41,6 +42,7 @@ final class LocalFiles {
 		if ( ! self::local( $path ) || ! in_array( $permissions, array( 0700, 0755 ), true ) ) {
 			return false;
 		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Create with owner-only mode in one step. Core direct transport changes mode after creation.
 		if ( ! @mkdir( $path, $permissions, $recursive ) ) {
 			return false;
 		}
@@ -54,26 +56,53 @@ final class LocalFiles {
 			|| ( file_exists( $path ) && ! is_file( $path ) ) ) {
 			return false;
 		}
-		return @fopen( $path, $mode );
+		// Delay truncation until the opened file matches its directory entry.
+		$truncate = in_array( $mode, array( 'wb', 'w+b' ), true );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Exclusive creation, seekable streams and flock need a local descriptor.
+		$handle = @fopen( $path, $truncate ? 'c+b' : $mode );
+		if ( ! $handle ) {
+			return false;
+		}
+		try {
+			clearstatcache( true, $path );
+			$entry = @lstat( $path );
+			$opened = fstat( $handle );
+			$valid = $entry && $opened && 0100000 === ( $entry['mode'] & 0170000 )
+				&& $entry['ino'] === $opened['ino'] && $entry['dev'] === $opened['dev']
+				&& ( 'rb' === $mode || 1 === $opened['nlink'] );
+			if ( $valid && ( ! $truncate || ftruncate( $handle, 0 ) ) ) {
+				return $handle;
+			}
+		} catch ( \Throwable $error ) {
+			self::close( $handle );
+			throw $error;
+		}
+		self::close( $handle );
+		return false;
 	}
 
 	/** Check the full write, including short writes from a nearly full volume. */
 	public static function write( $stream, string $data ): bool {
-		$size = strlen( $data );
-		$offset = 0;
-		while ( $offset < $size ) {
-			$count = fwrite( $stream, substr( $data, $offset ) );
-			if ( ! $count ) {
-				return false;
-			}
-			$offset += $count;
-		}
-		return true;
+		return StreamWriter::write( $stream, $data );
 	}
 
 	public static function close( $stream ): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the exact stream that owns the file lock and propagate failure.
 		if ( is_resource( $stream ) && ! fclose( $stream ) ) {
 			throw new \RuntimeException( 'io' );
+		}
+	}
+
+	/** Write a binary response without routing arbitrary bytes through HTML escaping. */
+	public static function output( callable $send ): void {
+		$out = fopen( 'php://output', 'wb' );
+		if ( ! $out ) {
+			throw new \RuntimeException( 'io' );
+		}
+		try {
+			$send( $out );
+		} finally {
+			self::close( $out );
 		}
 	}
 
@@ -115,6 +144,7 @@ final class LocalFiles {
 		}
 		$from = @stat( $pending );
 		$to = @stat( dirname( $target ) );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Core move may delete the previous checkpoint or copy across devices. Require atomic same-device rename.
 		return $from && $to && $from['dev'] === $to['dev'] && rename( $pending, $target );
 	}
 
@@ -125,6 +155,11 @@ final class LocalFiles {
 	}
 
 	public static function removeEmpty( string $path ): bool {
-		return self::local( $path ) && is_dir( $path ) && rmdir( $path );
+		if ( ! self::local( $path ) || ! is_dir( $path ) || realpath( $path ) !== $path
+			|| ( '\\' !== DIRECTORY_SEPARATOR && str_contains( $path, '\\' ) ) ) {
+			return false;
+		}
+		// This is a private work directory. Never permit recursive cleanup.
+		return array( '.', '..' ) === @scandir( $path ) && self::disk()->rmdir( $path, false );
 	}
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0-alpha.1 • 2027-01-02
+
+- Delay truncation until a private file's descriptor matches the directory entry. Reject writable hard links and use checked, bounded stream writes.
+- Stream binary responses with exact ranges and close output streams on failure. The offline utility now also needs siteskiff/src/StreamWriter.php.
+- Share paginated attachment inventory between media and replica checks. Validate peer request shapes, panel keys and Drive callback authority.
+- Add [two-pass directory review](docs/round-25.md) with explicit rule-level rationales and independent checks of the unannotated package.
+
 ## 0.24.0-alpha.1 • 2027-01-02
 
 - Respect site filters on sandbox post exports and verify the exact ID set returned.

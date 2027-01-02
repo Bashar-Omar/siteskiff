@@ -68,7 +68,7 @@ final class PluginDetails {
 			$shots .= '<h3>' . esc_html( $label ) . '</h3><a href="' . $url . '"><img src="' . $url . '" alt="' . esc_attr( $label ) . '"></a>';
 		}
 		$changes = '<h3>' . esc_html( $version ) . '</h3><p>' .
-			( $ar ? 'تحسين التحقق من الملفات المرفوعة والتخزين الخاص والنقل المتوازي باستخدام مكتبة ووردبريس.' : 'Stricter upload checks, private file handling and parallel transfers using the WordPress Requests library.' ) .
+			( $ar ? 'تحقق أدق من ملفات النسخ قبل الكتابة، ومراجعة موحدة للمرفقات، وضوابط جديدة لطلبات النقل.' : 'Safer file replacement, a shared attachment inventory and stricter checks on transfer requests.' ) .
 			'</p><p><a href="' . esc_url( $home . '/blob/main/CHANGELOG.md' ) . '">' . ( $ar ? 'كل الإصدارات' : 'All releases on GitHub' ) . '</a></p>';
 		return array(
 			'description'  => $wrap( $description . '<p>' . $guide . '</p>' ),

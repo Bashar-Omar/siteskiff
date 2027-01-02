@@ -19,11 +19,20 @@ final class Download {
 		\SiteSkiff\AdminRequest::private_response();
 		try {
 			if ( 'key' === sanitize_key( wp_unslash( $_POST['mode'] ?? '' ) ) ) {
-				$key = Envelope::generate();
 				header( 'Content-Type: application/octet-stream' );
 				header( 'Content-Disposition: attachment; filename="siteskiff-recovery.key"' );
-				echo $key . "\n" . Envelope::recipient( $key ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Private key download.
-				sodium_memzero( $key );
+				LocalFiles::output( static function ( $out ) {
+					$key = Envelope::generate();
+					try {
+						$public = Envelope::recipient( $key );
+						header( 'Content-Length: ' . ( strlen( $key ) + strlen( $public ) + 2 ) );
+						if ( ! LocalFiles::write( $out, $key ) || ! LocalFiles::write( $out, "\n" . $public . "\n" ) ) {
+							throw new \RuntimeException( 'io' );
+						}
+					} finally {
+						sodium_memzero( $key );
+					}
+				} );
 			} else {
 				$recipient = sanitize_text_field( wp_unslash( $_POST['recipient'] ?? '' ) );
 				$id = sanitize_key( wp_unslash( $_POST['package'] ?? '' ) );
@@ -31,12 +40,12 @@ final class Download {
 					if ( ! $portable ) {
 						throw new \RuntimeException();
 					}
-					$out = fopen( 'php://output', 'wb' );
 					header( 'Content-Type: application/octet-stream' );
 					header( 'Content-Length: ' . ( 110 + $length + (int) ceil( $length / 1048576 ) * 21 ) );
 					header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . '.ssx"' );
-					Envelope::seal( $fp, $out, $recipient );
-					LocalFiles::close( $out );
+					LocalFiles::output( static function ( $out ) use ( $fp, $recipient ) {
+						Envelope::seal( $fp, $out, $recipient );
+					} );
 				} );
 			}
 		} catch ( \Throwable ) {

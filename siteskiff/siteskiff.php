@@ -6,7 +6,7 @@
  * Author: Bashar Omar
  * Author URI: https://github.com/Bashar-Omar
  * Description: Back up WordPress files and InnoDB tables, transfer packages between sites and schedule encrypted copies to Google Drive. Alpha for test sites.
- * Version: 0.24.0-alpha.1
+ * Version: 0.25.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later

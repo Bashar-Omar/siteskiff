@@ -10,6 +10,7 @@ final class Replica {
 	public static function run( string $action, array $options ): array {
 		$start = hrtime( true );
 		// The driver setting is process-wide. Never change how subsequent WP-CLI jobs handle SQL errors.
+		// phpcs:ignore WordPress.DB.RestrictedFunctions.mysql_mysqli_driver -- Read the prior process flag for guaranteed restoration after this isolated CLI operation.
 		$driver = new \mysqli_driver();
 		$prior = $driver->report_mode;
 		try {

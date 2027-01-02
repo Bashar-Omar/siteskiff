@@ -17,6 +17,34 @@ final class Session {
 		return $input;
 	}
 
+	/** Strict wire schema. The grant and phase are checked again under the source lock. */
+	public static function request( array $body ): array {
+		$verb = $body['verb'] ?? null;
+		self::check( 'siteskiff_peer' === ( $body['action'] ?? null ) && is_string( $verb ) );
+		unset( $body['action'] );
+		$fields = match ( $verb ) {
+			'claim' => array( 'invite' ),
+			'read' => array( 'part' ),
+			'finish' => array( 'digest' ),
+			'poll' => array(),
+			'cancel' => isset( $body['digest'] ) ? array( 'digest' ) : array(),
+			default => throw new \RuntimeException( 'denied' ),
+		};
+		$names = array_merge( array( 'verb', 'session', 'to' ), $fields );
+		self::check( count( $body ) === count( $names ) );
+		foreach ( $names as $name ) {
+			self::check( is_string( $body[ $name ] ?? null ) && strlen( $body[ $name ] ) <= 1024 );
+		}
+		self::key( $body['session'] );
+		self::check( Endpoint::site( $body['to'] ) === $body['to'] );
+		if ( 'read' === $verb ) {
+			self::check( preg_match( '/^(0|[1-9][0-9]{0,4})$/D', $body['part'] ) && (int) $body['part'] <= 65535 );
+		} elseif ( $fields ) {
+			self::key( $body[ $fields[0] ] );
+		}
+		return $body;
+	}
+
 	public static function fingerprint( string $token, string $from, string $to, string $digest ): string {
 		return strtoupper( implode( '-', str_split( substr( hash( 'sha256', implode( '|', array( $token, $from, $to, $digest ) ) ), 0, 16 ), 4 ) ) );
 	}

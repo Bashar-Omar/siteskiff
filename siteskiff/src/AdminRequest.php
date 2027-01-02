@@ -11,6 +11,10 @@ final class AdminRequest {
 
 	/** Read-only panel navigation. A query cannot authorize an operation. */
 	public static function queryKey( string $key ): string {
+		if ( ! in_array( $key, array( 'view', 'history', 'updated', 'client_setup' ), true ) ) {
+			return '';
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only panel and notice selection. No GET field authorizes a command.
 		$query = wp_unslash( $_GET );
 		$value = $query[ $key ] ?? '';
 		return is_string( $value ) && sanitize_key( $value ) === $value ? $value : '';

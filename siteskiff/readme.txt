@@ -3,7 +3,7 @@ Tags: backup, migration, export, restore, google drive
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.24.0-alpha.1
+Stable tag: 0.25.0-alpha.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,11 @@ No. This experimental build is for synthetic test sites only.
 2. Choosing local content for a portable backup.
 
 == Changelog ==
+
+= 0.25.0-alpha.1 =
+* Verify file identity before overwriting local data and share bounded stream writes with offline recovery.
+* Check transfer request fields and OAuth callback permissions before reading session state.
+* Use one fresh, paginated inventory for media review and replica checks.
 
 = 0.24.0-alpha.1 =
 * Check private disk operations centrally and preserve atomic file publication.

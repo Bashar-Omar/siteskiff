@@ -184,7 +184,7 @@ final class JobController {
 				header( 'Content-Type: application/octet-stream' );
 				header( 'Content-Disposition: attachment; filename="siteskiff-review.jsonl"' );
 				foreach ( Portable\Review::records( $dir, $state ) as $row ) {
-					echo wp_json_encode( $row ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSONL download.
+					echo wp_json_encode( $row ) . "\n";
 				}
 			} );
 		} catch ( \Throwable ) {
@@ -232,15 +232,16 @@ final class JobController {
 				if ( 'HEAD' === \SiteSkiff\AdminRequest::method() ) {
 					return;
 				}
-				while ( $left && ! connection_aborted() ) {
-					$data = stream_get_contents( $fp, min( $left, 262144 ) );
-					if ( false === $data || '' === $data ) {
-						break;
+				LocalFiles::output( static function ( $out ) use ( $left, $fp ) {
+					while ( $left > 0 && ! connection_aborted() ) {
+						$sent = stream_copy_to_stream( $fp, $out, min( $left, 262144 ) );
+						if ( ! $sent ) {
+							throw new \RuntimeException( 'io' );
+						}
+						$left -= $sent;
+						flush();
 					}
-					echo $data; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary download.
-					$left -= strlen( $data );
-					flush();
-				}
+				} );
 			} );
 		} catch ( \Throwable $e ) {
 			if ( ! headers_sent() ) {

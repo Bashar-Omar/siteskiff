@@ -42,6 +42,25 @@ check( symlink( $probe, "$base/alias" ), 'link fixture' );
 check( ! LocalFiles::open( "$base/alias", 'wb' ) && ! LocalFiles::remove( "$base/alias" ), 'reject link mutation' );
 check( ! LocalFiles::publish( $probe, "$base/alias" ) && "a\x00b" === file_get_contents( $probe ), 'preserve link target' );
 unlink( "$base/alias" );
+check( link( $probe, "$base/hard" ), 'hard link fixture' );
+check( ! LocalFiles::open( "$base/hard", 'wb' ) && "a\x00b" === file_get_contents( $probe ), 'reject truncating hard links' );
+unlink( "$base/hard" );
+$write = LocalFiles::open( $probe, 'w+b' );
+check( 0 === fstat( $write )['size'] && LocalFiles::write( $write, str_repeat( 'z', 1048600 ) ), 'large write' );
+check( 1048600 === ftell( $write ), 'exact byte count' );
+LocalFiles::close( $write );
+check( ! LocalFiles::write( $write, 'x' ), 'closed descriptor' );
+ob_start();
+LocalFiles::output( static function ( $out ) use ( $probe ) {
+	$in = Vault::open( $probe, 'rb' );
+	fseek( $in, 1048598 );
+	check( 2 === stream_copy_to_stream( $in, $out, 2 ), 'partial response' );
+	LocalFiles::close( $in );
+	Vault::write( $out, "\0<>&\xff" );
+} );
+check( "zz\0<>&\xff" === ob_get_clean(), 'exact binary response' );
+check( ! LocalFiles::removeEmpty( $base ) && file_exists( $probe ), 'no recursive delete' );
+check( LocalFiles::directory( "$base/empty" ) && LocalFiles::removeEmpty( "$base/empty" ), 'empty cleanup' );
 check( LocalFiles::remove( $probe ), 'dispose probe' );
 
 $key = str_repeat( 'a', 64 );

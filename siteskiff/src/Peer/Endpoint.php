@@ -63,6 +63,7 @@ final class Endpoint {
 		$hooks = new Hooks();
 		$pinned = 0;
 		$hooks->register( 'curl.before_multi_add', static function ( $handle ) use ( $host, $ip, &$pinned ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt_array -- Only the Requests handle hook can pin the validated IP while retaining hostname verification.
 			if ( ! curl_setopt_array( $handle, array(
 				CURLOPT_HTTP_CONTENT_DECODING => false, CURLOPT_PROXY => '', CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
 				CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_SSL_VERIFYPEER => true,
