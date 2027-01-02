@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
 		<p><?php echo esc_html( \SiteSkiff\Language::text( 'Database only. Choose all related tables. Accounts, settings and orders may contain secrets or personal data. Each table group is a guide, not an automatic dependency check. Only standard prefixed tables are listed.' ) ); ?></p>
 		<div class="ss-actions"><button type="button" id="ss-all"><?php echo esc_html( \SiteSkiff\Language::text( 'Select eligible tables' ) ); ?></button><button type="button" id="ss-none"><?php echo esc_html( \SiteSkiff\Language::text( 'Clear selection' ) ); ?></button></div>
 		<div class="ss-tables">
-		<?php foreach ( $tables as $table ) : ?>
-			<label><input type="checkbox" data-table value="<?php echo esc_attr( $table['name'] ); ?>" <?php disabled( ! $table['enabled'] ); ?>>
-			<span><?php echo esc_html( $table['name'] ); ?><small><?php echo esc_html( $table['group'] . ' · ' . $table['engine'] . ' · ' . ( null === $table['bytes'] ? 'Size unknown' : '~' . size_format( $table['bytes'] ) ) . ( $table['enabled'] ? '' : ' · Unsupported' ) ); ?></small></span></label>
+		<?php foreach ( $tables as $siteskiff_table ) : ?>
+			<label><input type="checkbox" data-table value="<?php echo esc_attr( $siteskiff_table['name'] ); ?>" <?php disabled( ! $siteskiff_table['enabled'] ); ?>>
+			<span><?php echo esc_html( $siteskiff_table['name'] ); ?><small><?php echo esc_html( $siteskiff_table['group'] . ' · ' . $siteskiff_table['engine'] . ' · ' . ( null === $siteskiff_table['bytes'] ? 'Size unknown' : '~' . size_format( $siteskiff_table['bytes'] ) ) . ( $siteskiff_table['enabled'] ? '' : ' · Unsupported' ) ); ?></small></span></label>
 		<?php endforeach; ?>
 		</div>
 		<p id="ss-related" role="status"></p>

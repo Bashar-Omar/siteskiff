@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Restore;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\Import\Streams;
 use SiteSkiff\Vault;
 
@@ -8,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /** A narrow image scope. Every output is confined to an existing uploads root. */
 final class Images {
 	public function __construct( private string $root, private string $dir, private bool $avif = false ) {
-		Tables::guard( $root && ! is_link( $root ) && realpath( $root ) === $root && is_writable( $root ) &&
+		Tables::guard( $root && ! is_link( $root ) && realpath( $root ) === $root && LocalFiles::writable( $root ) &&
 			stat( $root )['dev'] === stat( $dir )['dev'], 'uploads_volume' );
 	}
 
@@ -20,7 +22,7 @@ final class Images {
 			$path .= '/' . $part;
 			Tables::guard( ! is_link( $path ), 'image_path' );
 			if ( $create && ! is_dir( $path ) ) {
-				Tables::guard( mkdir( $path, 0755 ), 'image_directory' );
+				Tables::guard( LocalFiles::directory( $path, 0755 ), 'image_directory' );
 			}
 			Tables::guard( ! file_exists( $path ) || ( realpath( $path ) === $path && is_dir( $path ) ), 'image_path' );
 		}
@@ -47,7 +49,7 @@ final class Images {
 				Vault::write( $fp, $data );
 				Vault::sync( $fp );
 			} finally {
-				fclose( $fp );
+				LocalFiles::close( $fp );
 			}
 			if ( $offset + strlen( $data ) !== $size ) {
 				return;
@@ -96,19 +98,19 @@ final class Images {
 		}
 		Tables::guard( $actual === $expected, 'drift' );
 		if ( null === $wanted ) {
-			Tables::guard( unlink( $path ), 'image_remove' );
+			Tables::guard( LocalFiles::remove( $path ), 'image_remove' );
 			return;
 		}
 		$staged = $this->dir . ( $forward ? '/new-' : '/old-' ) . $index;
 		$tmp = $this->dir . '/moving';
 		Tables::guard( ! is_link( $tmp ) && copy( $staged, $tmp ) && hash_file( 'sha256', $tmp ) === $wanted &&
-			chmod( $tmp, 0644 ) && rename( $tmp, $path ), 'image_move' );
+			LocalFiles::permissions( $tmp, 0644 ) && LocalFiles::publish( $tmp, $path ), 'image_move' );
 	}
 
 	public static function cleanup( string $dir ): void {
 		foreach ( new \DirectoryIterator( $dir ) as $file ) {
 			if ( preg_match( '/^(?:(?:old|new)-[0-9]+|moving)$/D', $file->getFilename() ) ) {
-				Tables::guard( unlink( $file->getPathname() ), 'cleanup' );
+				Tables::guard( LocalFiles::remove( $file->getPathname() ), 'cleanup' );
 			}
 		}
 	}

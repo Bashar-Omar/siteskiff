@@ -2,6 +2,7 @@
 /** Two disposable sibling schemas on the local CI database only. */
 use SiteSkiff\Lab\{ReplicaMap, ReplicaStore, ReplicaJournal};
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 define( 'DB_NAME', 'ssk_replica_' . bin2hex( random_bytes( 6 ) ) );
 define( 'DB_HOST', '127.0.0.1:' . ( getenv( 'SSK_TEST_PORT' ) ?: '3306' ) );
 define( 'DB_USER', 'root' );

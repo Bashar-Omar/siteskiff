@@ -36,14 +36,14 @@ defined( 'ABSPATH' ) || exit;
 		<?php endif; ?>
 	</div>
 	<section id="ss-select">
-	<?php foreach ( array( 'plugins' => \SiteSkiff\Language::text( 'Plugins' ), 'themes' => \SiteSkiff\Language::text( 'Themes' ), 'uploads' => \SiteSkiff\Language::text( 'Media by month' ) ) as $type => $title ) : ?>
-		<fieldset><legend><?php echo esc_html( $title ); ?></legend>
-		<?php if ( 'uploads' === $type ) : ?>
+	<?php foreach ( array( 'plugins' => \SiteSkiff\Language::text( 'Plugins' ), 'themes' => \SiteSkiff\Language::text( 'Themes' ), 'uploads' => \SiteSkiff\Language::text( 'Media by month' ) ) as $siteskiff_type => $siteskiff_title ) : ?>
+		<fieldset><legend><?php echo esc_html( $siteskiff_title ); ?></legend>
+		<?php if ( 'uploads' === $siteskiff_type ) : ?>
 			<small><?php echo esc_html( \SiteSkiff\Language::text( 'Local YYYY/MM folders only. Offloaded, missing or ungrouped media may be absent.' ) ); ?></small>
 		<?php endif; ?>
-		<?php foreach ( $items as $key => $item ) : ?>
-			<?php if ( $type === $item['type'] ) : ?>
-			<label><input type="checkbox" data-parent="<?php echo esc_attr( $item['parent'] ?? '' ); ?>" name="components[]" value="<?php echo esc_attr( $key ); ?>"><span><?php echo esc_html( $item['label'] ); ?><small><?php echo esc_html( $key ); ?></small></span></label>
+		<?php foreach ( $items as $siteskiff_key => $siteskiff_item ) : ?>
+			<?php if ( $siteskiff_type === $siteskiff_item['type'] ) : ?>
+			<label><input type="checkbox" data-parent="<?php echo esc_attr( $siteskiff_item['parent'] ?? '' ); ?>" name="components[]" value="<?php echo esc_attr( $siteskiff_key ); ?>"><span><?php echo esc_html( $siteskiff_item['label'] ); ?><small><?php echo esc_html( $siteskiff_key ); ?></small></span></label>
 			<?php endif; ?>
 		<?php endforeach; ?>
 		</fieldset>

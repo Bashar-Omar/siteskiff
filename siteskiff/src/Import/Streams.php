@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Import;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\{Vault,Frames};
 
 defined( 'ABSPATH' ) || exit;
@@ -55,7 +57,7 @@ final class Streams {
 				} elseif ( 'end' === $type ) {
 					$receipt = $manifest['streams']['database'];
 					self::check( $counts && $counts === $r['rows'] && $counts === $receipt['rows'] && $r['sha256'] === $receipt['records_sha256'] &&
-						hash_final( $hash ) === $r['sha256'] && '' === fread( $fp, 1 ) );
+						hash_final( $hash ) === $r['sha256'] && '' === stream_get_contents( $fp, 1 ) );
 					return array( 'prefix' => $prefix, 'counts' => $counts );
 				} else {
 					self::check( false );
@@ -64,7 +66,7 @@ final class Streams {
 			}
 			throw new \RuntimeException( 'invalid_package' );
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 		}
 	}
 
@@ -81,7 +83,7 @@ final class Streams {
 				if ( true === ( $m['end'] ?? false ) ) {
 					$receipt = $manifest['streams']['files'];
 					self::check( $seen && ! $length && ! $active && count( $seen ) === $m['files'] && $m['files'] === $receipt['count'] &&
-						$m['bytes'] === $total && $m['parts'] === $parts && $m['skipped'] === $receipt['skipped'] && '' === fread( $fp, 1 ) );
+						$m['bytes'] === $total && $m['parts'] === $parts && $m['skipped'] === $receipt['skipped'] && '' === stream_get_contents( $fp, 1 ) );
 					return array( 'files' => count( $seen ), 'bytes' => $total );
 				}
 				$name = $m['name'];
@@ -115,7 +117,7 @@ final class Streams {
 				}
 			}
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 		}
 	}
 }

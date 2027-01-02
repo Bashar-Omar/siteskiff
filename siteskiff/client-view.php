@@ -4,16 +4,16 @@ defined( 'ABSPATH' ) || exit;
 use SiteSkiff\Language;
 use SiteSkiff\Drive\{Controller, WebClient};
 
-$messages = array(
+$siteskiff_messages = array(
 	'saved'    => 'Client saved. Connect Google Drive with your test account.',
 	'callback' => 'Add the exact redirect below in Google Cloud. Download a fresh Web application JSON and retry.',
 	'client'   => 'Select a Google Web application client JSON file under 16 KiB.',
 	'occupied' => 'A client is already saved. Disconnect it before replacing it.',
 	'settings' => 'Check the private folder, PHP Sodium and HTTPS, then refresh.',
 );
-$notice = is_string( $_GET['client_setup'] ?? null ) ? sanitize_key( wp_unslash( $_GET['client_setup'] ) ) : '';
-if ( isset( $messages[ $notice ] ) ) : ?>
-	<p role="<?php echo 'saved' === $notice ? 'status' : 'alert'; ?>"><?php echo esc_html( Language::text( $messages[ $notice ] ) ); ?></p>
+$siteskiff_notice = \SiteSkiff\AdminRequest::queryKey( 'client_setup' );
+if ( isset( $siteskiff_messages[ $siteskiff_notice ] ) ) : ?>
+	<p role="<?php echo 'saved' === $siteskiff_notice ? 'status' : 'alert'; ?>"><?php echo esc_html( Language::text( $siteskiff_messages[ $siteskiff_notice ] ) ); ?></p>
 <?php endif; ?>
 <?php if ( ! Controller::configured() ) : ?>
 	<p><?php echo esc_html( Language::text( 'Register this exact redirect URI on a dedicated Google Web application client.' ) ); ?></p>

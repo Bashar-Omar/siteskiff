@@ -29,8 +29,14 @@ final class Rewrite {
 		uksort( $this->map, static fn( $a, $b ) => strlen( $b ) <=> strlen( $a ) );
 	}
 
+	/** The cold recovery reader also runs without a WordPress bootstrap. */
+	public static function parts( string $url ): array {
+		$parts = defined( 'WPINC' ) ? wp_parse_url( $url ) : \SiteSkiff\Offline::parts( $url );
+		return is_array( $parts ) ? $parts : array();
+	}
+
 	public static function url( string $value ): string {
-		$url = parse_url( $value );
+		$url = self::parts( $value );
 		if ( ! $url || ! in_array( $url['scheme'] ?? '', array( 'https', 'http' ), true ) || empty( $url['host'] ) ||
 			array_intersect( array_keys( $url ), array( 'fragment', 'query', 'user', 'pass' ) ) || strlen( $value ) > 2048 || preg_match( '~[\x00-\x20\\\\]~', $value ) ) {
 			throw new \RuntimeException( 'invalid_url' );

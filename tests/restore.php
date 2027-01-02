@@ -4,6 +4,7 @@ use SiteSkiff\Restore\Tables;
 use SiteSkiff\Database\Capture;
 
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Vault', 'Frames', 'Database/Stream', 'Database/Capture', 'Import/Rewrite', 'Import/Streams', 'Restore/Tables' ) as $file ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$file.php";
 }

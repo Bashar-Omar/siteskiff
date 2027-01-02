@@ -19,15 +19,15 @@ final class Language {
 	}
 
 	public static function save(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! JobController::allowed() ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! JobController::allowed() ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_language' );
-		$language = $_POST['language'] ?? '';
+		$language = ( wp_unslash( $_POST ) )['language'] ?? '';
 		if ( in_array( $language, array( 'ar', 'en' ), true ) ) {
 			update_user_meta( get_current_user_id(), 'siteskiff_language', $language );
 		}
-		wp_safe_redirect( Admin::url( Admin::screen( $_POST['view'] ?? '' ) ) );
+		wp_safe_redirect( Admin::url( Admin::screen( sanitize_key( wp_unslash( $_POST['view'] ?? '' ) ) ) ) );
 		exit;
 	}
 }

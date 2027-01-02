@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Portable;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\{Database,Vault};
 
 defined( 'ABSPATH' ) || exit;
@@ -19,7 +21,7 @@ final class Capture {
 			$result = $this->database->capture( $scope['tables'], $fp );
 			$length = ftell( $fp );
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 		}
 		$finish = gmdate( 'c' );
 		if ( array_keys( $result['rows'] ) !== $scope['tables'] || ! $length || $state['written'] !== filesize( $files ) ) {

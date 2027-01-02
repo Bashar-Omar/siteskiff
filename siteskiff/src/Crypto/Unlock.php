@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Crypto;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\Vault;
 use SiteSkiff\Import\Inspector;
 
@@ -19,13 +21,13 @@ final class Unlock {
 				Envelope::unseal( $in, $out, $key );
 				Vault::sync( $out );
 			} finally {
-				fclose( $out );
+				LocalFiles::close( $out );
 			}
 			return $inspector->inspect( $dir, $target, true );
 		} finally {
-			fclose( $in );
+			LocalFiles::close( $in );
 			if ( is_file( $path ) ) {
-				unlink( $path );
+				LocalFiles::remove( $path );
 			}
 		}
 	}

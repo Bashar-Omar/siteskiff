@@ -4,6 +4,7 @@ use SiteSkiff\Crypto\Envelope;
 use SiteSkiff\Import\{Inbox,Inspector};
 use SiteSkiff\Drive\{Api,Delivery,Queue,Store};
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Frames', 'Vault', 'Portable/Bundle', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Crypto/Envelope', 'Crypto/Unlock', 'Drive/Api', 'Drive/Delivery', 'Drive/Queue', 'Drive/Store' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }

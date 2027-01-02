@@ -1,6 +1,7 @@
 <?php
 /** Pure fixture for masked exports and user mapping, without a persistent WordPress installation. */
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 use SiteSkiff\Lab\{Selection,Drafts};
 foreach ( array( 'PrivateFile', 'Selection', 'Drafts' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/Lab/$unit.php";

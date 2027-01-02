@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Rebuild;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\Vault;
 use SiteSkiff\Lab\{PrivateFile, ReplicaFiles, ReplicaSpace};
 use SiteSkiff\Import\{Inspector, Streams};
@@ -24,7 +26,7 @@ final class Workspace {
 		$this->pending = "$root/pending";
 		$this->core = "$root/core/";
 		$this->temp = "$root/read-" . bin2hex( random_bytes( 12 ) );
-		PrivateFile::check( mkdir( $this->temp, 0700 ), 'mkdir' );
+		PrivateFile::check( LocalFiles::directory( $this->temp, 0700 ), 'mkdir' );
 	}
 
 	public function database(): string {
@@ -63,7 +65,7 @@ final class Workspace {
 
 	public function stage( array $manifest, array $inventory ): void {
 		$public = $this->pending . '/public/';
-		PrivateFile::check( mkdir( $this->pending, 0700 ) && mkdir( $public, 0700 ), 'mkdir' );
+		PrivateFile::check( LocalFiles::directory( $this->pending, 0700 ) && LocalFiles::directory( $public, 0700 ), 'mkdir' );
 		PrivateFile::check( ReplicaFiles::inventory( $this->core, true, $public ) === $inventory['core'], 'core_changed' );
 		$handle = null;
 		$write = static function ( $name, $offset, $size, $data ) use ( $public, &$handle, &$hash ) {
@@ -71,7 +73,7 @@ final class Workspace {
 			$path = $public . 'wp-content/' . $name;
 			if ( 0 === $offset ) {
 				$dir = dirname( $path );
-				PrivateFile::check( is_dir( $dir ) || mkdir( $dir, 0700, true ), 'mkdir' );
+				PrivateFile::check( is_dir( $dir ) || LocalFiles::directory( $dir, 0700, true ), 'mkdir' );
 				$handle = Vault::open( $path, 'xb' );
 				$hash = hash_init( 'sha256' );
 			}
@@ -79,7 +81,7 @@ final class Workspace {
 			Vault::write( $handle, $data );
 			if ( $offset + strlen( $data ) === $size ) {
 				Vault::sync( $handle );
-				fclose( $handle );
+				LocalFiles::close( $handle );
 				PrivateFile::check( hash_final( $hash ) === hash_file( 'sha256', $path ), 'file_readback' );
 			}
 		};
@@ -90,17 +92,17 @@ final class Workspace {
 		$fp = Vault::open( $this->pending . '/receipt.json', 'xb' );
 		Vault::write( $fp, json_encode( $receipt, JSON_THROW_ON_ERROR ) );
 		Vault::sync( $fp );
-		fclose( $fp );
-		PrivateFile::check( ! file_exists( $this->root . '/ready' ) && rename( $this->pending, $this->root . '/ready' ), 'quarantine' );
+		LocalFiles::close( $fp );
+		PrivateFile::check( ! file_exists( $this->root . '/ready' ) && LocalFiles::publish( $this->pending, $this->root . '/ready' ), 'quarantine' );
 	}
 
 	public function close(): void {
 		foreach ( array( 'incoming.bin', 'files.bin', 'database.bin' ) as $name ) {
 			if ( is_file( $this->temp . '/' . $name ) ) {
-				unlink( $this->temp . '/' . $name );
+				LocalFiles::remove( $this->temp . '/' . $name );
 			}
 		}
-		rmdir( $this->temp );
-		fclose( $this->lock );
+		LocalFiles::removeEmpty( $this->temp );
+		LocalFiles::close( $this->lock );
 	}
 }

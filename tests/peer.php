@@ -3,6 +3,7 @@ use SiteSkiff\Vault;
 use SiteSkiff\Import\{Inbox,Inspector};
 use SiteSkiff\Peer\{Endpoint,Source,Receiver};
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Frames', 'Vault', 'Portable/Bundle', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Peer/Endpoint', 'Peer/Session', 'Peer/Audit', 'Peer/Source', 'Peer/Receiver' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }

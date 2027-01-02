@@ -8,8 +8,8 @@ if ( ! current_user_can( 'export' ) ) {
 	<summary><?php echo esc_html( \SiteSkiff\Language::text( 'Portable site' ) ); ?> <small><?php echo esc_html( \SiteSkiff\Language::text( 'Files + InnoDB · .ssk.zip' ) ); ?></small></summary>
 	<p><?php echo esc_html( \SiteSkiff\Language::text( 'Build one download from local content and all eligible database tables. Files and tables are captured at different times. Pause site changes first.' ) ); ?></p>
 	<fieldset id="ss-groups"><legend><?php echo esc_html( \SiteSkiff\Language::text( 'Content to include' ) ); ?></legend>
-	<?php foreach ( \SiteSkiff\Portable\Planner::GROUPS as $group ) : ?>
-		<label><input type="checkbox" value="<?php echo esc_attr( $group ); ?>" checked><?php echo esc_html( \SiteSkiff\Language::text( ucfirst( $group ) ) ); ?></label>
+	<?php foreach ( \SiteSkiff\Portable\Planner::GROUPS as $siteskiff_group ) : ?>
+		<label><input type="checkbox" value="<?php echo esc_attr( $siteskiff_group ); ?>" checked><?php echo esc_html( \SiteSkiff\Language::text( ucfirst( $siteskiff_group ) ) ); ?></label>
 	<?php endforeach; ?>
 	</fieldset>
 	<div class="ss-actions">

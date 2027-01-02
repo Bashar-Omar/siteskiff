@@ -36,7 +36,7 @@ final class WebClient {
 			&& ( ! function_exists( 'posix_geteuid' ) || fileowner( $dir ) === posix_geteuid() ), 'settings' );
 		$context = 'siteskiff/drive/web/1|' . site_url() . '|' . get_current_blog_id() . '|' . get_current_user_id();
 		$vault = new Vault( $dir, hash_hmac( 'sha256', $context, wp_salt( 'auth' ) ),
-			array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, wp_get_upload_dir()['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) );
+			array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, wp_get_upload_dir()['basedir'], \SiteSkiff\LocalFiles::documentRoot( $_SERVER ) ) );
 		return new Store( $vault, hash_hmac( 'sha256', $context, wp_salt( 'secure_auth' ), true ) );
 	}
 
@@ -49,17 +49,15 @@ final class WebClient {
 	}
 
 	public static function save(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! is_ssl() || ! self::enabled() || ! Import::allowed() ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! is_ssl() || ! self::enabled() || ! Import::allowed() ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_drive_client' );
 		\SiteSkiff\AdminRequest::private_response();
 		try {
-			$file = $_FILES['client'] ?? array();
-			Api::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_int( $file['size'] ?? null ) && $file['size'] > 0 && $file['size'] <= self::MAX_BYTES &&
-				is_string( $file['tmp_name'] ?? null ) &&
-				is_uploaded_file( $file['tmp_name'] ), 'client' );
-			$client = self::parse( (string) file_get_contents( $file['tmp_name'], false, null, 0, self::MAX_BYTES + 1 ), Controller::redirect() );
+			$json = \SiteSkiff\AdminRequest::upload( $_FILES, 'client', self::MAX_BYTES );
+			Api::check( null !== $json, 'client' );
+			$client = self::parse( $json, Controller::redirect() );
 			self::store()->locked( static function ( &$state ) use ( $client ) {
 				Api::check( ! isset( $state['web'] ) && ! isset( $state['credentials'] ) && ! isset( $state['pending'] ), 'occupied' );
 				$state['web'] = $client;

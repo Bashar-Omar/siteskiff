@@ -2,6 +2,7 @@
 namespace SiteSkiff\Lab;
 
 defined( 'ABSPATH' ) || exit;
+require_once dirname( __DIR__ ) . '/Database/Connection.php';
 
 /** Source and destination must be dedicated sibling schemas on a disposable loopback server. */
 final class ReplicaStore {
@@ -17,7 +18,6 @@ final class ReplicaStore {
 			&& preg_match( '/^ssk_clone_[a-z0-9_]{1,48}$/D', $target ) && 0 !== strcasecmp( DB_NAME, $target ), 'database' );
 		self::id( DB_NAME );
 		self::id( $prefix );
-		mysqli_report( MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT );
 		$this->reader = self::connect( DB_NAME, DB_USER, DB_PASSWORD );
 		$this->writer = self::connect( $target, DB_USER, DB_PASSWORD );
 		$this->packet = (int) $this->writer->query( 'SELECT @@max_allowed_packet' )->fetch_row()[0];
@@ -51,7 +51,7 @@ final class ReplicaStore {
 
 	public static function connect( string $name, string $user, string $password ): \mysqli {
 		$port = (int) ( explode( ':', DB_HOST )[1] ?? 3306 );
-		$db = new \mysqli( '127.0.0.1', $user, $password, $name, $port );
+		$db = \SiteSkiff\Database\Connection::open( '127.0.0.1', $user, $password, $name, $port );
 		$db->set_charset( 'utf8mb4' );
 		$db->query( "SET SESSION time_zone = '+00:00', sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'" );
 		return $db;
@@ -134,7 +134,7 @@ final class ReplicaStore {
 			PrivateFile::check( (int) $row['site_id'] === get_current_network_id(), 'network' );
 			$name = $wpdb->get_blog_prefix( $id ) . 'options';
 			$pair = $this->siteOptions( $name );
-			$pair['route'] = parse_url( $pair['home'], PHP_URL_SCHEME ) . '://' . $row['domain'] . $row['path'];
+			$pair['route'] = ( \SiteSkiff\Import\Rewrite::parts( $pair['home'] )['scheme'] ?? '' ) . '://' . $row['domain'] . $row['path'];
 			$source[ $id ] = $pair;
 		}
 		return new ReplicaMap( $this->prefix, $source, $sites, $main );

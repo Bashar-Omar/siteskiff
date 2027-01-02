@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\History;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\{Frames,Vault};
 use SiteSkiff\Import\Streams;
 
@@ -15,7 +17,7 @@ final class Chain {
 
 	private static function check( bool $ok, string $code = 'integrity' ): void {
 		if ( ! $ok ) {
-			throw new \RuntimeException( $code );
+			\SiteSkiff\Failure::raise( $code );
 		}
 	}
 
@@ -59,7 +61,7 @@ final class Chain {
 				}
 				self::check( feof( $fp ) && $cursor === filesize( $blocks ) && count( $index ) === $point['frames'] );
 			} finally {
-				fclose( $fp );
+				LocalFiles::close( $fp );
 			}
 			$previous = $index;
 		}
@@ -89,7 +91,7 @@ final class Chain {
 					[ $meta ] = Frames::read( $source );
 					$length = ftell( $source ) - $offset;
 					self::check( ++$frames <= self::LIMIT && 0 === fseek( $source, $offset ) );
-					$bytes = fread( $source, $length );
+					$bytes = stream_get_contents( $source, $length );
 					self::check( $length === strlen( $bytes ) );
 					hash_update( $context, $bytes );
 					$hash = hash( 'sha256', $bytes );
@@ -101,7 +103,7 @@ final class Chain {
 					}
 					Vault::write( $list, "$hash $length\n" );
 				} while ( empty( $meta['end'] ) );
-				self::check( '' === fread( $source, 1 ) && feof( $source ) && $meta['parts'] + 1 === $frames && $meta['files'] > 0 );
+				self::check( '' === stream_get_contents( $source, 1 ) && feof( $source ) && $meta['parts'] + 1 === $frames && $meta['files'] > 0 );
 				Vault::sync( $out );
 				Vault::sync( $list );
 				$point = array(
@@ -118,13 +120,13 @@ final class Chain {
 			} finally {
 				foreach ( array( $out ?? null, $list ?? null ) as $fp ) {
 					if ( is_resource( $fp ) ) {
-						fclose( $fp );
+						LocalFiles::close( $fp );
 					}
 				}
 				if ( ! $committed ) {
 					foreach ( array( $map, $data ) as $path ) {
 						if ( is_file( $path ) ) {
-							unlink( $path );
+							LocalFiles::remove( $path );
 						}
 					}
 				}
@@ -150,7 +152,7 @@ final class Chain {
 			unset( $s['points'][ $id ] );
 			Vault::checkpoint( $dir, $s );
 			foreach ( array( 'blocks', 'map' ) as $suffix ) {
-				self::check( unlink( "$dir/$id.$suffix" ), 'cleanup' );
+				self::check( LocalFiles::remove( "$dir/$id.$suffix" ), 'cleanup' );
 			}
 		} );
 	}
@@ -171,7 +173,7 @@ final class Chain {
 				foreach ( $index as $hash => [ $key, $offset, $length ] ) {
 					$fp = $inputs[ $key ] ??= Vault::open( "$dir/$key.blocks", 'rb' );
 					self::check( 0 === fseek( $fp, $offset ) );
-					$bytes = fread( $fp, $length );
+					$bytes = stream_get_contents( $fp, $length );
 					self::check( strlen( $bytes ) === $length && hash( 'sha256', $bytes ) === $hash );
 					Vault::write( $out, $bytes );
 				}
@@ -188,13 +190,13 @@ final class Chain {
 				}
 			} finally {
 				foreach ( $inputs as $fp ) {
-					fclose( $fp );
+					LocalFiles::close( $fp );
 				}
 				if ( isset( $out ) ) {
-					fclose( $out );
+					LocalFiles::close( $out );
 				}
 				if ( is_file( $path ) ) {
-					unlink( $path );
+					LocalFiles::remove( $path );
 				}
 				$result = array( 'id' => $id, 'ok' => $ok, 'at' => time(), 'ms' => (int) ceil( ( hrtime( true ) - $start ) / 1000000 ), 'files' => $point['count'], 'bytes' => $point['size'] );
 				if ( ! $consume ) {

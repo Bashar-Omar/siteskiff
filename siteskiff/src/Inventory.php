@@ -137,9 +137,9 @@ final class Inventory {
 			foreach ( $handles as $handle ) {
 				closedir( $handle );
 			}
-			fclose( $index );
+			LocalFiles::close( $index );
 			if ( $exclusions ) {
-				fclose( $exclusions );
+				LocalFiles::close( $exclusions );
 			}
 		}
 	}

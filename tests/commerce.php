@@ -2,6 +2,7 @@
 use SiteSkiff\Lab\Commerce;
 
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 require dirname( __DIR__ ) . '/siteskiff/src/Lab/PrivateFile.php';
 require dirname( __DIR__ ) . '/siteskiff/src/Lab/Commerce.php';
 

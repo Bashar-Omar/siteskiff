@@ -3,6 +3,7 @@ use SiteSkiff\{Frames,Vault};
 use SiteSkiff\History\Chain;
 
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Vault', 'Frames', 'Import/Streams', 'History/Chain' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }

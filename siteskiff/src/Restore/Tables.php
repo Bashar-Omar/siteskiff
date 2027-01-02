@@ -23,7 +23,7 @@ final class Tables {
 
 	public static function guard( $ok, string $reason ): void {
 		if ( ! $ok ) {
-			throw new \RuntimeException( $reason );
+			\SiteSkiff\Failure::raise( $reason );
 		}
 	}
 

@@ -3,6 +3,7 @@
 use SiteSkiff\Database\Capture;
 
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Vault', 'Database/Stream', 'Database/Capture' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }

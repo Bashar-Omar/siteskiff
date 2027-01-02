@@ -1,7 +1,8 @@
 <?php
 /** Disposable integration tests. Usage: php -d memory_limit=32M tests/engine.php [output.ssk] */
-use SiteSkiff\{Vault,Inventory,Engine};
+use SiteSkiff\{LocalFiles,Vault,Inventory,Engine};
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'FileFilter', 'Vault','Inventory','Frames','Engine' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }
@@ -29,6 +30,20 @@ register_shutdown_function( static function () use ( $base ) {
 	}
 	rmdir( $base );
 } );
+$probe = "$base/probe";
+check( ! LocalFiles::open( 'php://memory', 'rb' ), 'reject stream wrapper' );
+check( ! LocalFiles::open( $probe, 'ab' ), 'reject unsupported mode' );
+$stream = LocalFiles::open( $probe, 'xb' );
+check( $stream && LocalFiles::write( $stream, "a\x00b" ), 'private stream' );
+LocalFiles::close( $stream );
+check( ! LocalFiles::open( $probe, 'xb' ), 'exclusive create' );
+check( ! LocalFiles::publish( "$base/absent", $probe ), 'preserve original' );
+check( symlink( $probe, "$base/alias" ), 'link fixture' );
+check( ! LocalFiles::open( "$base/alias", 'wb' ) && ! LocalFiles::remove( "$base/alias" ), 'reject link mutation' );
+check( ! LocalFiles::publish( $probe, "$base/alias" ) && "a\x00b" === file_get_contents( $probe ), 'preserve link target' );
+unlink( "$base/alias" );
+check( LocalFiles::remove( $probe ), 'dispose probe' );
+
 $key = str_repeat( 'a', 64 );
 fails( fn() => ( new Vault( $site, $key, array( $site ) ) )->directory(), 'storage' );
 $vault = new Vault( $base, $key, array( $site ) );

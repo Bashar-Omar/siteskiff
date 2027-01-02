@@ -13,7 +13,7 @@ final class JobController {
 		$base = defined( 'SITESKIFF_STORAGE_DIR' ) ? SITESKIFF_STORAGE_DIR : sys_get_temp_dir();
 		$key  = hash_hmac( 'sha256', ABSPATH . '|' . get_current_blog_id() . '|' . ( $owner ?? get_current_user_id() ) . $slot, wp_salt( 'auth' ) );
 		$uploads = wp_get_upload_dir();
-		return new Vault( $base, $key, array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, $uploads['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) );
+		return new Vault( $base, $key, array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, $uploads['basedir'], \SiteSkiff\LocalFiles::documentRoot( $_SERVER ) ) );
 	}
 
 	public function schedule( int $owner, int $delay = DAY_IN_SECONDS ): void {
@@ -33,7 +33,7 @@ final class JobController {
 			$retry = $vault->locked( static function ( $dir, $state ) {
 				$pending = $dir . '/database.pending';
 				if ( is_file( $pending ) && filemtime( $pending ) < time() - DAY_IN_SECONDS ) {
-					unlink( $pending );
+					LocalFiles::remove( $pending );
 				}
 				return is_file( $pending ) || ( $state && 'ready' !== $state['phase'] );
 			} );
@@ -70,12 +70,12 @@ final class JobController {
 					Vault::write( $f, 'ok' );
 					Vault::sync( $f );
 					rewind( $f );
-					if ( 'ok' !== fread( $f, 2 ) ) {
+					if ( 'ok' !== stream_get_contents( $f, 2 ) ) {
 						throw new \RuntimeException( 'io' );
 					}
 				} finally {
-					fclose( $f );
-					unlink( $tmp );
+					LocalFiles::close( $f );
+					LocalFiles::remove( $tmp );
 				}
 			} );
 			$info['storage'] = PHP_INT_SIZE >= 8;
@@ -170,7 +170,7 @@ final class JobController {
 	}
 
 	public function review(): void {
-		if ( 'GET' !== $_SERVER['REQUEST_METHOD'] || ! self::allowed() || ! current_user_can( 'export' ) ) {
+		if ( 'GET' !== \SiteSkiff\AdminRequest::method() || ! self::allowed() || ! current_user_can( 'export' ) ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		$id = sanitize_key( wp_unslash( $_GET['job'] ?? '' ) );
@@ -197,15 +197,15 @@ final class JobController {
 
 	public function stream(): void {
 		$id = sanitize_key( wp_unslash( $_GET['job'] ?? '' ) );
-		if ( ! self::allowed() || ! in_array( $_SERVER['REQUEST_METHOD'], array( 'GET', 'HEAD' ), true ) ) {
+		if ( ! self::allowed() || ! in_array( \SiteSkiff\AdminRequest::method(), array( 'GET', 'HEAD' ), true ) ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_download_' . $id );
 		try {
 			$this->engine()->download( $id, static function ( $fp, $length, $bundle ) use ( $id ) {
 				$etag = '"' . $id . '"';
-				$range = trim( $_SERVER['HTTP_RANGE'] ?? '' );
-				if ( ( $_SERVER['HTTP_IF_RANGE'] ?? $etag ) !== $etag ) {
+				$range = sanitize_text_field( wp_unslash( $_SERVER['HTTP_RANGE'] ?? '' ) );
+				if ( sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_RANGE'] ?? $etag ) ) !== $etag ) {
 					$range = '';
 				}
 				$bounds = self::range( $range, $length );
@@ -229,11 +229,11 @@ final class JobController {
 				header( 'Content-Length: ' . $left );
 				header( 'Content-Type: application/octet-stream' );
 				header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . ( $bundle ? '.ssk.zip' : '.ssk' ) . '"' );
-				if ( 'HEAD' === $_SERVER['REQUEST_METHOD'] ) {
+				if ( 'HEAD' === \SiteSkiff\AdminRequest::method() ) {
 					return;
 				}
 				while ( $left && ! connection_aborted() ) {
-					$data = fread( $fp, min( $left, 262144 ) );
+					$data = stream_get_contents( $fp, min( $left, 262144 ) );
 					if ( false === $data || '' === $data ) {
 						break;
 					}

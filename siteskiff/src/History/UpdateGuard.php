@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\History;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\{Archive,Catalog,JobController,Vault};
 use SiteSkiff\Restore\Health;
 
@@ -78,7 +80,7 @@ final class UpdateGuard {
 					Vault::checkpoint( $dir, $s );
 				} catch ( \Throwable $e ) {
 					if ( is_file( $file ) ) {
-						unlink( $file );
+						LocalFiles::remove( $file );
 					}
 					throw $e;
 				}
@@ -125,7 +127,7 @@ final class UpdateGuard {
 				\SiteSkiff\AdminRequest::private_response();
 				header( 'Content-Type: application/zip' );
 				header( 'Content-Disposition: attachment; filename="before-' . $id . '.zip"' );
-				readfile( $file );
+				LocalFiles::send( $file );
 				return;
 			}
 			if ( 'probe' === $command && self::isolated() && 'installed' === $copy['phase'] ) {
@@ -137,7 +139,7 @@ final class UpdateGuard {
 			if ( 'release' === $command && 'passed' === $copy['phase'] ) {
 				unset( $s['copies'][ $id ] );
 				Vault::checkpoint( $dir, $s );
-				unlink( $file );
+				LocalFiles::remove( $file );
 				return;
 			}
 			throw new \RuntimeException( 'protected' );

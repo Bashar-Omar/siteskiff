@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Drive;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\JobController;
 use SiteSkiff\Vault;
 use SiteSkiff\Import\{Controller as Import, Inbox, Inspector};
@@ -59,9 +61,15 @@ final class Controller {
 	public function callback(): void {
 		$result = 'reconnect';
 		try {
-			Api::check( is_ssl() && 'GET' === $_SERVER['REQUEST_METHOD'] );
-			$this->store()->locked( function ( &$s, $dir, $save ) {
-				$this->api( $s )->exchange( $s, wp_get_session_token(), wp_unslash( $_GET['state'] ?? '' ), wp_unslash( $_GET['code'] ?? '' ), $save );
+			Api::check( is_ssl() && 'GET' === \SiteSkiff\AdminRequest::method() );
+			// The provider cannot issue a WordPress nonce. Api::exchange consumes the
+			// one-time state bound to this session before redeeming the OAuth code.
+			$query = wp_unslash( $_GET );
+			$state = $query['state'] ?? null;
+			$code = $query['code'] ?? null;
+			Api::check( is_string( $state ) && is_string( $code ) && preg_match( '/^[!-~]{1,4096}$/D', $code ), 'reconnect' );
+			$this->store()->locked( function ( &$s, $dir, $save ) use ( $state, $code ) {
+				$this->api( $s )->exchange( $s, wp_get_session_token(), $state, $code, $save );
 				$this->arm( $s );
 			} );
 			$result = 'connected';
@@ -154,7 +162,7 @@ final class Controller {
 						Api::check( hash_equals( $receipt['hash'], hash_file( 'sha256', $path ) ), 'integrity' );
 						Queue::add( $s, $dir, $fp, $kind, $s['public'], $save );
 					} finally {
-						fclose( $fp );
+						LocalFiles::close( $fp );
 					}
 					$s['copied'] = array_slice( array_merge( array( $id ), $s['copied'] ?? array() ), 0, 100 );
 					$s['scheduled'] = 'queued';
@@ -204,7 +212,7 @@ final class Controller {
 				$s['error'] = '';
 				$save( $s );
 				if ( is_file( $path ) ) {
-					unlink( $path );
+					LocalFiles::remove( $path );
 				}
 				$this->arm( $s );
 				return Queue::status( $s );

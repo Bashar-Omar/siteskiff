@@ -1,8 +1,11 @@
 <?php
 namespace SiteSkiff\Database;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\{JobController,Vault};
 
 defined( 'ABSPATH' ) || exit;
+require_once __DIR__ . '/Connection.php';
 
 final class Controller {
 	public function __construct( private JobController $jobs ) {}
@@ -18,14 +21,9 @@ final class Controller {
 			throw new \RuntimeException( 'unsupported_database' );
 		}
 		[ $host, $port, $socket, $ipv6 ] = $parts;
-		$db = mysqli_init();
-		$db->options( MYSQLI_OPT_CONNECT_TIMEOUT, 5 );
 		$flags = defined( 'MYSQL_CLIENT_FLAGS' ) ? MYSQL_CLIENT_FLAGS : 0;
 		$host = $ipv6 && extension_loaded( 'mysqlnd' ) ? "[$host]" : $host;
-		if ( ! @$db->real_connect( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $socket, $flags ) ) {
-			throw new \RuntimeException( 'database_io' );
-		}
-		return $db;
+		return Connection::open( $host, DB_USER, DB_PASSWORD, DB_NAME, $port, $socket, $flags );
 	}
 
 	private function connect(): Capture {
@@ -69,23 +67,28 @@ final class Controller {
 					throw new \RuntimeException( 'io' );
 				}
 			} finally {
-				fclose( $fp );
-				unlink( $path );
+				LocalFiles::close( $fp );
+				LocalFiles::remove( $path );
 			}
 		} );
 	}
 
 	public function download(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! JobController::allowed() || ! current_user_can( 'export' ) ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! JobController::allowed() || ! current_user_can( 'export' ) ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_database' );
 		try {
-			if ( '1' !== ( $_POST['private_backup'] ?? '' ) ) {
+			$input = wp_unslash( $_POST );
+			if ( '1' !== ( $input['private_backup'] ?? null ) ) {
 				throw new \InvalidArgumentException();
 			}
-			$tables = json_decode( wp_unslash( (string) ( $_POST['selected_tables'] ?? '[]' ) ), true, 3, JSON_THROW_ON_ERROR );
-			if ( ! is_array( $tables ) ) {
+			$selected = $input['selected_tables'] ?? '';
+			if ( ! is_string( $selected ) || strlen( $selected ) > 1048576 ) {
+				throw new \InvalidArgumentException();
+			}
+			$tables = json_decode( $selected, true, 3, JSON_THROW_ON_ERROR );
+			if ( ! is_array( $tables ) || ! array_is_list( $tables ) || array_filter( $tables, 'is_string' ) !== $tables ) {
 				throw new \InvalidArgumentException();
 			}
 			$this->send( $tables );

@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Lab;
 
+use SiteSkiff\LocalFiles;
+
 defined( 'ABSPATH' ) || exit;
 
 final class ReplicaFiles {
@@ -34,20 +36,20 @@ final class ReplicaFiles {
 		PrivateFile::check( false !== $size, 'file_size' );
 		ReplicaSpace::requireBytes( $workspace, $size );
 		$temp = $workspace . '/part-' . bin2hex( random_bytes( 12 ) );
-		$input = @fopen( $source, 'rb' );
+		$input = LocalFiles::open( $source, 'rb' );
 		PrivateFile::check( false !== $input, 'read_file' );
-		$output = @fopen( $temp, 'xb' );
+		$output = LocalFiles::open( $temp, 'xb' );
 		try {
-			PrivateFile::check( $output && chmod( $temp, 0600 ) && $size === @stream_copy_to_stream( $input, $output )
+			PrivateFile::check( $output && LocalFiles::permissions( $temp, 0600 ) && $size === @stream_copy_to_stream( $input, $output )
 				&& @fflush( $output ) && @fsync( $output ), 'write_failed' );
 			PrivateFile::check( hash_file( 'sha256', $temp ) === $digest && ! file_exists( $dest )
-				&& ! is_link( $dest ) && rename( $temp, $dest ), 'file_commit' );
+				&& ! is_link( $dest ) && LocalFiles::publish( $temp, $dest ), 'file_commit' );
 		} finally {
-			fclose( $input );
+			LocalFiles::close( $input );
 			if ( $output ) {
-				fclose( $output );
+				LocalFiles::close( $output );
 				if ( is_file( $temp ) && ! is_link( $temp ) ) {
-					unlink( $temp );
+					LocalFiles::remove( $temp );
 				}
 			}
 		}
@@ -67,7 +69,7 @@ final class ReplicaFiles {
 					PrivateFile::check( $resume && ( $directory ? is_dir( $dest ) :
 						is_file( $dest ) && hash_file( 'sha256', $dest ) === $digest ), 'file_drift' );
 				} elseif ( $directory ) {
-					PrivateFile::check( mkdir( $dest, 0700 ), 'mkdir' );
+					PrivateFile::check( LocalFiles::directory( $dest, 0700 ), 'mkdir' );
 				} else {
 					self::copyFile( $source, $dest, dirname( $copy, 2 ), $digest );
 				}

@@ -47,10 +47,13 @@ final class Controller {
 	public function peer(): void {
 		\SiteSkiff\AdminRequest::private_response();
 		try {
-			Session::check( is_ssl() && 'POST' === $_SERVER['REQUEST_METHOD'] && (int) ( $_SERVER['CONTENT_LENGTH'] ?? 0 ) <= 4096 );
+			Session::check( is_ssl() && 'POST' === \SiteSkiff\AdminRequest::method() && absint( $_SERVER['CONTENT_LENGTH'] ?? 0 ) <= 4096 );
 			$data = wp_unslash( $_POST );
-			Session::check( is_string( $data['session'] ?? null ) );
-			$key = 'ssk_peer_' . substr( hash( 'sha256', $_SERVER['REMOTE_ADDR'] ?? '' ), 0, 24 );
+			Session::check( count( $data ) <= 12 && is_string( $data['session'] ?? null ) );
+			foreach ( $data as $value ) {
+				Session::check( is_string( $value ) && strlen( $value ) <= 1024 );
+			}
+			$key = 'ssk_peer_' . substr( hash( 'sha256', sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ), 0, 24 );
 			$hits = (int) get_transient( $key );
 			if ( $hits >= 12 ) {
 				wp_send_json_error( 'slow', 429 );

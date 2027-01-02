@@ -77,9 +77,14 @@ final class FolderBrowser {
 		if ( ! $base || $after < 0 ) {
 			throw new \InvalidArgumentException();
 		}
-		$sql = "SELECT p.ID, (SELECT m.meta_value FROM {$wpdb->postmeta} m WHERE m.post_id=p.ID AND m.meta_key='_wp_attached_file' ORDER BY m.meta_id DESC LIMIT 1) AS relative_path
-			FROM {$wpdb->posts} p WHERE p.post_type='attachment' AND p.post_status<>'trash' AND p.ID > %d ORDER BY p.ID LIMIT 150";
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $after ) );
+		// Inventory uses a fresh keyset page, including attachment IDs with no path.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, (SELECT m.meta_value FROM %i m WHERE m.post_id=p.ID AND m.meta_key='_wp_attached_file' ORDER BY m.meta_id DESC LIMIT 1) AS relative_path
+				FROM %i p WHERE p.post_type='attachment' AND p.post_status<>'trash' AND p.ID > %d ORDER BY p.ID LIMIT 150",
+				$wpdb->postmeta, $wpdb->posts, $after
+			)
+		);
 		if ( $wpdb->last_error || ! is_array( $rows ) ) {
 			throw new \RuntimeException( 'io' );
 		}

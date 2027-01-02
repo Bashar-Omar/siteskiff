@@ -5,6 +5,7 @@ use SiteSkiff\Portable\{Bundle,CoreInventory,Planner};
 use SiteSkiff\Database\Stream;
 
 define( 'ABSPATH', __DIR__ );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 foreach ( array( 'Vault', 'Frames', 'Database/Stream', 'Portable/Bundle', 'Portable/CoreInventory', 'Portable/Planner' ) as $unit ) {
 	require dirname( __DIR__ ) . "/siteskiff/src/$unit.php";
 }

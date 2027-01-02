@@ -1,14 +1,17 @@
 <?php
 namespace SiteSkiff\Lab;
 
+use SiteSkiff\LocalFiles;
+
 defined( 'ABSPATH' ) || exit;
+require_once dirname( __DIR__ ) . '/LocalFiles.php';
 
 final class PrivateFile {
 	public const LIMIT = 33554432;
 
 	public static function check( bool $ok, string $reason = 'invalid' ): void {
 		if ( ! $ok ) {
-			throw new \RuntimeException( $reason );
+			\SiteSkiff\Failure::raise( $reason );
 		}
 	}
 
@@ -25,7 +28,7 @@ final class PrivateFile {
 	private static function guard( string $path ): void {
 		$dir = realpath( dirname( $path ) );
 		self::check( $dir && dirname( $path ) === $dir && ! is_link( $path ) && ! ( fileperms( $dir ) & 0077 ), 'private_directory' );
-		foreach ( array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, wp_get_upload_dir()['basedir'], $_SERVER['DOCUMENT_ROOT'] ?? '' ) as $root ) {
+		foreach ( array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, wp_get_upload_dir()['basedir'], \SiteSkiff\LocalFiles::documentRoot( $_SERVER ) ) as $root ) {
 			$root = $root ? realpath( $root ) : false;
 			self::check( ! $root || ! str_starts_with( strtolower( $dir . '/' ), strtolower( rtrim( $root, '/' ) . '/' ) ), 'private_directory' );
 		}
@@ -43,15 +46,15 @@ final class PrivateFile {
 		self::guard( $path );
 		$json = json_encode( $value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		self::check( strlen( $json ) <= self::LIMIT && ! file_exists( $path ), 'output' );
-		$fp = @fopen( $path, 'xb' );
+		$fp = LocalFiles::open( $path, 'xb' );
 		self::check( (bool) $fp, 'output' );
 		try {
-			self::check( chmod( $path, 0600 ) && fwrite( $fp, $json ) === strlen( $json ) && fflush( $fp ) && fsync( $fp ), 'output' );
+			self::check( LocalFiles::permissions( $path, 0600 ) && LocalFiles::write( $fp, $json ) && fflush( $fp ) && fsync( $fp ), 'output' );
 		} catch ( \Throwable $e ) {
-			unlink( $path );
+			LocalFiles::remove( $path );
 			throw $e;
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 		}
 	}
 }

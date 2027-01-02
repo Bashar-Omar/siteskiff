@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Portable;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\Vault;
 
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +29,7 @@ final class Review {
 					throw new \RuntimeException( 'truncated' );
 				}
 			} finally {
-				fclose( $fp );
+				LocalFiles::close( $fp );
 			}
 		}
 		yield array( 'complete' => true, 'files' => $state['files'], 'bytes' => $state['total'], 'skipped' => $state['skipped'] );

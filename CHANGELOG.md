@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.0-alpha.1 • 2027-01-02
+
+- Centralize private file and database operations, use the core direct transport for local file permissions and deletion, and restore driver settings after replica jobs.
+- Use WordPress Requests for pinned peer batches. Add a loopback TLS regression fixture.
+- Validate upload metadata with the authenticated POST, scope template variables and keep internal failure codes bounded.
+- Separate the [WordPress.org test build and open checks](docs/round-24.md) from GitHub lab updates. No public release.
+
 ## 0.23.0-alpha.1 • 2027-01-02
 
 - Improve progress and focus handoff for snapshots, add private code copying and preserve the manual fallback.

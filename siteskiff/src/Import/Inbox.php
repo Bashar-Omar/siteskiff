@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Import;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\Vault;
 
 defined( 'ABSPATH' ) || exit;
@@ -38,7 +40,7 @@ final class Inbox {
 
 	private static function remove( string $dir ): void {
 		foreach ( self::FILES as $file ) {
-			if ( is_file( $dir . '/' . $file ) && ! unlink( $dir . '/' . $file ) ) {
+			if ( is_file( $dir . '/' . $file ) && ! LocalFiles::remove( $dir . '/' . $file ) ) {
 				throw new \RuntimeException( 'io' );
 			}
 		}
@@ -99,7 +101,7 @@ final class Inbox {
 						Vault::write( $fp, $chunk );
 						Vault::sync( $fp );
 					} finally {
-						fclose( $fp );
+						LocalFiles::close( $fp );
 					}
 					if ( isset( $s['transfer'] ) ) {
 						$fp = Vault::append_at( $dir . '/receipts.jsonl', $s['ledger'] );
@@ -108,7 +110,7 @@ final class Inbox {
 							Vault::sync( $fp );
 							$s['ledger'] = ftell( $fp );
 						} finally {
-							fclose( $fp );
+							LocalFiles::close( $fp );
 						}
 					}
 					$s['received'] += strlen( $chunk );

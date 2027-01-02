@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Lab;
 
+use SiteSkiff\LocalFiles;
+
 defined( 'ABSPATH' ) || exit;
 
 /** A checkpoint authorizes reuse of one exact ordered prefix and at most one in-flight table. */
@@ -28,7 +30,7 @@ final class ReplicaJournal {
 		$record['signature'] = hash_hmac( 'sha256', serialize( $record ), wp_salt( 'nonce' ) );
 		$temp = $path . '.' . bin2hex( random_bytes( 8 ) );
 		PrivateFile::write( $temp, $record );
-		PrivateFile::check( rename( $temp, $path ), 'journal' );
+		PrivateFile::check( LocalFiles::publish( $temp, $path ), 'journal' );
 	}
 
 	public function save( int $done, ?string $active ): void {

@@ -21,10 +21,10 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 			<p><?php echo $arabic ? 'اختار لكل موقع عنوان مختلف ينتهي بـ .test، وممكن تضيف مسار بعده.' : 'Give each site a unique .test address with an optional path.'; ?></p>
 			<div class="ss-routes-list">
-				<?php foreach ( $origins as $id => $origin ) : ?>
+				<?php foreach ( $origins as $siteskiff_id => $siteskiff_origin ) : ?>
 					<label>
-						<bdi dir="ltr"><?php echo esc_html( '#' . $id . ' · ' . $origin ); ?></bdi>
-						<input dir="ltr" type="url" data-site="<?php echo (int) $id; ?>" data-main="<?php echo $id === $main ? '1' : '0'; ?>" required autocomplete="off" value="<?php echo esc_attr( $id === $main ? 'https://mirror.test' : 'https://site-' . $id . '.mirror.test' ); ?>">
+						<bdi dir="ltr"><?php echo esc_html( '#' . $siteskiff_id . ' · ' . $siteskiff_origin ); ?></bdi>
+						<input dir="ltr" type="url" data-site="<?php echo (int) $siteskiff_id; ?>" data-main="<?php echo $siteskiff_id === $main ? '1' : '0'; ?>" required autocomplete="off" value="<?php echo esc_attr( $siteskiff_id === $main ? 'https://mirror.test' : 'https://site-' . $siteskiff_id . '.mirror.test' ); ?>">
 					</label>
 				<?php endforeach; ?>
 			</div>

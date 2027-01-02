@@ -7,6 +7,7 @@ if ( 'cli' !== PHP_SAPI || defined( 'ABSPATH' ) ) {
 	exit( 2 );
 }
 define( 'ABSPATH', __DIR__ . '/' );
+require_once dirname( __DIR__ ) . '/tools/offline.php';
 umask( 0077 );
 foreach ( array( 'Vault', 'Frames', 'Portable/Bundle', 'Import/Streams', 'Import/Inspector', 'Import/Rewrite',
 	'Lab/PrivateFile', 'Lab/ReplicaMap', 'Lab/ReplicaBatch', 'Lab/ReplicaFiles', 'Lab/ReplicaSpace', 'Rebuild/Workspace', 'Rebuild/Rows' ) as $unit ) {

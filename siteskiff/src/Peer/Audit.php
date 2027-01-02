@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Peer;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\Import\Inbox;
 use SiteSkiff\Vault;
 
@@ -24,10 +26,10 @@ final class Audit {
 					$parts = self::review( $file, $log, $state );
 					return array( 'verified' => true, 'parts' => $parts, 'bytes' => $size );
 				} finally {
-					fclose( $log );
+					LocalFiles::close( $log );
 				}
 			} finally {
-				fclose( $file );
+				LocalFiles::close( $file );
 			}
 		} );
 	}
@@ -42,7 +44,7 @@ final class Audit {
 			Session::check( false !== $line && str_ends_with( $line, "\n" ), 'receipt' );
 			$row = json_decode( $line, true, 4, JSON_THROW_ON_ERROR );
 			Session::check( ( $row['offset'] ?? null ) === $offset && ( $row['bytes'] ?? null ) === $count, 'receipt' );
-			$bytes = fread( $file, $count );
+			$bytes = stream_get_contents( $file, $count );
 			Session::check( is_string( $bytes ) && strlen( $bytes ) === $count, 'length' );
 			$digest = hash( 'sha256', $bytes );
 			Session::check( $digest === ( $row['sha256'] ?? null ), 'receipt' );

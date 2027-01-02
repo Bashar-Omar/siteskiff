@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Schedule;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\{Catalog,Database,Engine,Import,Inventory,JobController,Vault};
 
 defined( 'ABSPATH' ) || exit;
@@ -95,7 +97,7 @@ final class Runner {
 					clearstatcache( true, $pending );
 					$id = bin2hex( random_bytes( 12 ) );
 					$receipt = array( 'at' => time(), 'bytes' => filesize( $pending ), 'hash' => hash_file( 'sha256', $pending ), 'pinned' => false );
-					if ( ! $receipt['bytes'] || ! $receipt['hash'] || ! rename( $pending, "$dir/$id.bin" ) ||
+					if ( ! $receipt['bytes'] || ! $receipt['hash'] || ! LocalFiles::publish( $pending, "$dir/$id.bin" ) ||
 						hash_file( 'sha256', "$dir/$id.bin" ) !== $receipt['hash'] ) {
 						throw new \RuntimeException( 'io' );
 					}
@@ -108,7 +110,7 @@ final class Runner {
 				}
 				$this->discard_work( $kind );
 				if ( is_file( $pending ) ) {
-					unlink( $pending );
+					LocalFiles::remove( $pending );
 				}
 				$s['active'] = false;
 				$s['next'] = Policy::next( time(), $s['time'], $s['zone'], $s['day'] );
@@ -119,7 +121,7 @@ final class Runner {
 				Vault::checkpoint( $dir, $s );
 				foreach ( array_diff_key( $history, $s['history'] ) as $id => $record ) {
 					if ( preg_match( '/^[a-f0-9]{24}$/D', $id ) ) {
-						@unlink( "$dir/$id.bin" );
+						@LocalFiles::remove( "$dir/$id.bin" );
 					}
 				}
 				$this->arm( $kind, $s['next'] );
@@ -158,7 +160,7 @@ final class Runner {
 				}
 				Vault::sync( $out );
 			} finally {
-				fclose( $out );
+				LocalFiles::close( $out );
 			}
 		} );
 		return true;
@@ -170,7 +172,7 @@ final class Runner {
 		try {
 			$receipt = $this->database->capture( $tables, $fp );
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 		}
 		$m = array( 'scope' => array( 'tables' => $tables ), 'streams' => array( 'database' => array( 'rows' => $receipt['rows'], 'records_sha256' => $receipt['sha256'] ) ) );
 		Import\Streams::rows( $pending, $m, static function () {} );
@@ -194,7 +196,7 @@ final class Runner {
 			header( 'Content-Type: application/octet-stream' );
 			header( 'Content-Length: ' . filesize( $path ) );
 			header( 'Content-Disposition: attachment; filename="siteskiff-' . $id . ( 'files' === $kind ? '.ssk' : '.ssdb' ) . '"' );
-			readfile( $path );
+			LocalFiles::send( $path );
 		} );
 	}
 }

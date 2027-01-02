@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Peer;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\Vault;
 use SiteSkiff\Import\Inbox;
 
@@ -26,11 +28,11 @@ final class Source {
 				}
 				$offset = $part * Inbox::CHUNK;
 				Session::check( $size === $s['size'] && $offset >= 0 && $offset < $size && 0 === fseek( $fp, $offset ) );
-				$bytes = fread( $fp, Inbox::CHUNK );
+				$bytes = stream_get_contents( $fp, Inbox::CHUNK );
 				Session::check( strlen( $bytes ) === min( Inbox::CHUNK, $size - $offset ), 'io' );
 				return array( 'part' => $part, 'sha' => hash( 'sha256', $bytes ), 'data' => base64_encode( $bytes ) );
 			} finally {
-				fclose( $fp );
+				LocalFiles::close( $fp );
 			}
 		} );
 	}

@@ -6,10 +6,10 @@ defined( 'ABSPATH' ) || exit;
 final class Archive {
 	public function temp_root(): string {
 		$dir = realpath( sys_get_temp_dir() );
-		if ( ! $dir || ! is_writable( $dir ) || ! class_exists( 'ZipArchive' ) ) {
+		if ( ! $dir || ! LocalFiles::writable( $dir ) || ! class_exists( 'ZipArchive' ) ) {
 			return '';
 		}
-		$web = array( ABSPATH, WP_CONTENT_DIR, $_SERVER['DOCUMENT_ROOT'] ?? '' );
+		$web = array( ABSPATH, WP_CONTENT_DIR, \SiteSkiff\LocalFiles::documentRoot( $_SERVER ) );
 		foreach ( $web as $root ) {
 			if ( $root && realpath( $root ) && str_starts_with( strtolower( $dir . DIRECTORY_SEPARATOR ), strtolower( realpath( $root ) . DIRECTORY_SEPARATOR ) ) ) {
 				return '';

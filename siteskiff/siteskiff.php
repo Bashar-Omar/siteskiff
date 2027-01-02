@@ -6,7 +6,7 @@
  * Author: Bashar Omar
  * Author URI: https://github.com/Bashar-Omar
  * Description: Back up WordPress files and InnoDB tables, transfer packages between sites and schedule encrypted copies to Google Drive. Alpha for test sites.
- * Version: 0.23.0-alpha.1
+ * Version: 0.24.0-alpha.1
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * License: GPL-2.0-or-later
@@ -19,7 +19,10 @@ defined( 'ABSPATH' ) || exit;
 // Isolate signed self-checks from incidental WordPress side effects.
 if ( isset( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ) && 'production' !== wp_get_environment_type() ) {
 	add_action( 'plugins_loaded', static function () {
-		$token = (string) $_SERVER['HTTP_X_SITESKIFF_PROBE'];
+		$token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SITESKIFF_PROBE'] ?? '' ) );
+		if ( ! preg_match( '/^[0-9]{10}\.[a-f0-9]{64}$/D', $token ) ) {
+			return;
+		}
 		$time = (int) substr( $token, 0, 10 );
 		if ( abs( time() - $time ) > 45 || ! hash_equals( $time . '.' . hash_hmac( 'sha256', 'siteskiff-test-' . $time, wp_salt( 'nonce' ) ), $token ) ) {
 			return;
@@ -43,8 +46,8 @@ if ( is_admin() && ! wp_doing_ajax() && in_array( wp_get_environment_type(), arr
 // Never enable the single-site restore engine on a network.
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/src/Import/Rewrite.php';
-	foreach ( array( 'PrivateFile', 'ReplicaMap', 'ReplicaSpace', 'ReplicaFiles', 'ReplicaBatch', 'ReplicaStore', 'ReplicaJournal', 'ReplicaHealth', 'Replica', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $unit ) {
-		require_once __DIR__ . '/src/Lab/' . $unit . '.php';
+	foreach ( array( 'PrivateFile', 'ReplicaMap', 'ReplicaSpace', 'ReplicaFiles', 'ReplicaBatch', 'ReplicaStore', 'ReplicaJournal', 'ReplicaHealth', 'Replica', 'Selection', 'Drafts', 'Commerce', 'Command' ) as $siteskiff_unit ) {
+		require_once __DIR__ . '/src/Lab/' . $siteskiff_unit . '.php';
 	}
 	Lab\Command::register();
 }
@@ -61,9 +64,10 @@ register_deactivation_hook( __FILE__, static function () {
 } );
 
 ( static function () {
-	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'AdminRequest', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Audit', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/WebClient', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Language', 'HostChecks', 'Dashboard', 'PluginDetails', 'Admin' ) as $unit ) {
-		require_once __DIR__ . '/src/' . $unit . '.php';
+	foreach ( array( 'Catalog', 'FolderBrowser', 'Archive', 'FileFilter', 'Vault', 'Inventory', 'Frames', 'Engine', 'AdminRequest', 'JobController', 'Database/Stream', 'Database/Capture', 'Database/Controller', 'Portable/Review', 'Portable/Planner', 'Portable/CoreInventory', 'Portable/Bundle', 'Portable/Capture', 'Import/Rewrite', 'Import/Streams', 'Import/Inspector', 'Import/Inbox', 'Import/Controller', 'Restore/Tables', 'Restore/Images', 'Restore/Health', 'Restore/Coordinator', 'Restore/Command', 'Schedule/Policy', 'Schedule/Runner', 'Schedule/Admin', 'Peer/Endpoint', 'Peer/Session', 'Peer/Audit', 'Peer/Source', 'Peer/Receiver', 'Peer/Controller', 'Crypto/Envelope', 'Crypto/Unlock', 'Crypto/Download', 'Drive/Api', 'Drive/Store', 'Drive/Delivery', 'Drive/Queue', 'Drive/WebClient', 'Drive/Controller', 'History/Chain', 'History/UpdateGuard', 'History/Controller', 'Language', 'HostChecks', 'Dashboard', 'Admin' ) as $siteskiff_unit ) {
+		require_once __DIR__ . '/src/' . $siteskiff_unit . '.php';
 	}
+	require_once __DIR__ . '/src/PluginDetails.php';
 	$catalog = new Catalog();
 	$jobs = new JobController( $catalog );
 	add_action( 'siteskiff_expire', static function ( $user_id ) use ( $jobs ) {

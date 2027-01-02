@@ -116,7 +116,7 @@ final class Coordinator {
 			self::save( $dir, $s, 'applied' );
 		} catch ( \Throwable $error ) {
 			$this->rollback( $dir, $s );
-			throw new \RuntimeException( 'auto_reverted', 0, $error );
+			\SiteSkiff\Failure::raise( 'auto_reverted', $error );
 		}
 	}
 
@@ -182,7 +182,7 @@ final class Coordinator {
 					$this->adapters( $dir, $s, 'cancel' === $action );
 					if ( 'cancel' !== $action ) {
 						Tables::guard( isset( $s['digest'] ) && hash_equals( self::digest( $s ), (string) ( $opts['plan'] ?? '' ) ) &&
-							hash_equals( $s['digest'], (string) $opts['plan'] ) && ( $opts['confirm'] ?? '' ) === parse_url( $s['target']['home'], PHP_URL_HOST ), 'consent' );
+							hash_equals( $s['digest'], (string) $opts['plan'] ) && ( $opts['confirm'] ?? '' ) === wp_parse_url( $s['target']['home'], PHP_URL_HOST ), 'consent' );
 					}
 					switch ( $action ) {
 						case 'apply':

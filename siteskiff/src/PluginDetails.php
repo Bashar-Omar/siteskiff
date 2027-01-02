@@ -15,12 +15,6 @@ final class PluginDetails {
 			}
 			return $list;
 		} );
-		add_filter( 'plugin_action_links_' . $file, static function ( $links ) {
-			if ( JobController::allowed() ) {
-				array_unshift( $links, '<a href="' . esc_url( Admin::url() ) . '">' . esc_html( Language::arabic() ? 'فتح SiteSkiff' : 'Open SiteSkiff' ) . '</a>' );
-			}
-			return $links;
-		} );
 		add_filter( 'plugins_api', static function ( $result, $action, $args ) use ( $entry ) {
 			if ( 'plugin_information' !== $action || self::SLUG !== ( $args->slug ?? '' ) || ! current_user_can( 'install_plugins' ) ) {
 				return $result;
@@ -74,7 +68,7 @@ final class PluginDetails {
 			$shots .= '<h3>' . esc_html( $label ) . '</h3><a href="' . $url . '"><img src="' . $url . '" alt="' . esc_attr( $label ) . '"></a>';
 		}
 		$changes = '<h3>' . esc_html( $version ) . '</h3><p>' .
-			( $ar ? 'إعلانات تقدّم النسخ وتحسين التنقل بلوحة المفاتيح وحماية استجابات الإدارة.' : 'Snapshot announcements, keyboard focus improvements and stricter admin request handling.' ) .
+			( $ar ? 'تحسين التحقق من الملفات المرفوعة والتخزين الخاص والنقل المتوازي باستخدام مكتبة ووردبريس.' : 'Stricter upload checks, private file handling and parallel transfers using the WordPress Requests library.' ) .
 			'</p><p><a href="' . esc_url( $home . '/blob/main/CHANGELOG.md' ) . '">' . ( $ar ? 'كل الإصدارات' : 'All releases on GitHub' ) . '</a></p>';
 		return array(
 			'description'  => $wrap( $description . '<p>' . $guide . '</p>' ),

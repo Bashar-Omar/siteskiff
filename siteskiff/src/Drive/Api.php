@@ -14,7 +14,7 @@ final class Api {
 
 	public static function check( bool $ok, string $error = 'drive' ): void {
 		if ( ! $ok ) {
-			throw new \RuntimeException( $error );
+			\SiteSkiff\Failure::raise( $error );
 		}
 	}
 

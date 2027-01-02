@@ -39,7 +39,7 @@ final class ReplicaMap {
 			}
 		}
 		foreach ( $aliases as $from => $to ) {
-			PrivateFile::check( ! in_array( parse_url( $from, PHP_URL_HOST ), array_column( $this->routes, 'domain' ), true ), 'source_domain' );
+			PrivateFile::check( ! in_array( Rewrite::parts( $from )['host'], array_column( $this->routes, 'domain' ), true ), 'source_domain' );
 		}
 		$this->topology = array( 'main' => $main, 'routes' => $this->routes, 'sites' => $targets );
 		$this->rewrite = new Rewrite( $source[ $main ] + array( 'aliases' => $aliases ), array_fill_keys( array( 'home', 'siteurl' ), rtrim( $targets[ $main ], '/' ) ) );

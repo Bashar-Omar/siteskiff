@@ -1,13 +1,23 @@
 <?php
 namespace SiteSkiff\Lab;
 
+use SiteSkiff\LocalFiles;
+
 defined( 'ABSPATH' ) || exit;
 
 /** Offline operator workflow. This code never switches the source installation. */
 final class Replica {
 	public static function run( string $action, array $options ): array {
 		$start = hrtime( true );
-		$result = self::execute( $action, $options );
+		// The driver setting is process-wide. Never change how subsequent WP-CLI jobs handle SQL errors.
+		$driver = new \mysqli_driver();
+		$prior = $driver->report_mode;
+		try {
+			$driver->report_mode = MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT;
+			$result = self::execute( $action, $options );
+		} finally {
+			$driver->report_mode = $prior;
+		}
 		return $result + array(
 			'elapsed_ms' => (int) round( ( hrtime( true ) - $start ) / 1000000 ),
 			'peak_php_bytes' => memory_get_peak_usage( true ),
@@ -79,7 +89,7 @@ final class Replica {
 		$config = self::configuration( $record );
 		if ( ! $resume ) {
 			PrivateFile::check( $summary['capacity']['fits'], 'low_space' );
-			PrivateFile::check( mkdir( $dir, 0700 ) && mkdir( $stage, 0700 ) && mkdir( $stage . '/public', 0700 ), 'workspace' );
+			PrivateFile::check( LocalFiles::directory( $dir, 0700 ) && LocalFiles::directory( $stage, 0700 ) && LocalFiles::directory( $stage . '/public', 0700 ), 'workspace' );
 			ReplicaJournal::write( $dir . '/started.json', array(
 				'actor' => get_current_user_id(), 'source' => DB_NAME, 'root' => $dir, 'map' => $map,
 				'plan' => $plan, 'tables' => count( $tables ), 'started' => time(),
@@ -99,7 +109,7 @@ final class Replica {
 		$db->assertUnchanged( $tables );
 		PrivateFile::check( $tables === $db->scan( false ), 'table_mismatch' );
 		self::seal( $dir, $record, $plan, $config );
-		PrivateFile::check( ! file_exists( $ready ) && ! is_link( $ready ) && rename( $stage, $ready ), 'promotion' );
+		PrivateFile::check( ! file_exists( $ready ) && ! is_link( $ready ) && LocalFiles::publish( $stage, $ready ), 'promotion' );
 		return $summary + array( 'ready' => true );
 	}
 
@@ -136,17 +146,17 @@ final class Replica {
 			return;
 		}
 		$temp = $dir . '/config-' . bin2hex( random_bytes( 12 ) );
-		$fp = @fopen( $temp, 'xb' );
+		$fp = LocalFiles::open( $temp, 'xb' );
 		PrivateFile::check( false !== $fp, 'config' );
 		try {
-			PrivateFile::check( chmod( $temp, 0600 ) && @fwrite( $fp, $config ) === strlen( $config )
+			PrivateFile::check( LocalFiles::permissions( $temp, 0600 ) && LocalFiles::write( $fp, $config )
 				&& @fflush( $fp ) && @fsync( $fp ), 'config' );
 			ReplicaJournal::write( $receipt, $record + array( 'config' => hash( 'sha256', $config ), 'plan' => $plan ) );
-			PrivateFile::check( ! file_exists( $target ) && ! is_link( $target ) && rename( $temp, $target ), 'config' );
+			PrivateFile::check( ! file_exists( $target ) && ! is_link( $target ) && LocalFiles::publish( $temp, $target ), 'config' );
 		} finally {
-			fclose( $fp );
+			LocalFiles::close( $fp );
 			if ( is_file( $temp ) && ! is_link( $temp ) ) {
-				unlink( $temp );
+				LocalFiles::remove( $temp );
 			}
 		}
 	}
@@ -182,10 +192,12 @@ final class Replica {
 			}
 		}
 		$php = "<?php\nif ( PHP_SAPI !== 'cli' || ! defined( 'WP_CLI' ) || ! WP_CLI ) { exit; }\n";
-		foreach ( $settings as $key => $value ) {
-			$php .= "define( '$key', " . var_export( $value, true ) . " );\n";
-		}
-		return $php . '$table_prefix = ' . var_export( $record['prefix'], true ) . ";\n"
+		// Keep values as inert data in a single-line nowdoc, including quotes,
+		// backslashes, arrays and booleans. Keys are fixed by the builder above.
+		$config = json_encode( array( $settings, $record['prefix'] ), JSON_THROW_ON_ERROR | JSON_HEX_TAG );
+		$php .= "\$siteskiff_config = json_decode( <<<'SITESKIFF_CONFIG'\n$config\nSITESKIFF_CONFIG\n, true, 64, JSON_THROW_ON_ERROR );\n";
+		$php .= 'foreach ( $siteskiff_config[0] as $siteskiff_name => $siteskiff_value ) { define( $siteskiff_name, $siteskiff_value ); }' . "\n";
+		return $php . '$table_prefix = $siteskiff_config[1]; unset( $siteskiff_config, $siteskiff_name, $siteskiff_value );' . "\n"
 			. "if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', __DIR__ . '/public/' ); }\nrequire_once ABSPATH . 'wp-settings.php';\n";
 	}
 }

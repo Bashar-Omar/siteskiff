@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Portable;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\Vault;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,7 +39,7 @@ final class Bundle {
 						$ordinal = count( $parts ) + 1;
 						self::demand( $ordinal <= self::MAX_PARTS );
 						$length = min( self::PART, $size - $offset );
-						$bytes = fread( $fp, $length );
+						$bytes = stream_get_contents( $fp, $length );
 						self::demand( false !== $bytes && strlen( $bytes ) === $length );
 						hash_update( $hash, $bytes );
 						$name = self::name( $ordinal );
@@ -47,7 +49,7 @@ final class Bundle {
 					}
 					self::demand( hash_final( $hash ) === $manifest['streams'][ $stream ]['sha256'] );
 				} finally {
-					fclose( $fp );
+					LocalFiles::close( $fp );
 				}
 			}
 			$manifest['parts'] = $parts;
@@ -67,14 +69,14 @@ final class Bundle {
 				Vault::sync( $fp );
 				$length = fstat( $fp )['size'];
 			} finally {
-				fclose( $fp );
+				LocalFiles::close( $fp );
 			}
-			self::demand( rename( $path, $dir . '/site.ssk.zip' ) );
+			self::demand( LocalFiles::publish( $path, $dir . '/site.ssk.zip' ) );
 			return $length;
 		} finally {
 			unset( $zip );
 			if ( is_file( $path ) ) {
-				unlink( $path );
+				LocalFiles::remove( $path );
 			}
 		}
 	}

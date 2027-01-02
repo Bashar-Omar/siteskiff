@@ -14,7 +14,7 @@ final class Frames {
 	}
 
 	public static function read( $file ): array {
-		$prefix = fread( $file, 36 );
+		$prefix = stream_get_contents( $file, 36 );
 		if ( 36 !== strlen( $prefix ) ) {
 			throw new \RuntimeException( 'truncated' );
 		}
@@ -22,7 +22,7 @@ final class Frames {
 		if ( $length < 6 || $length > self::BLOCK + 65536 ) {
 			throw new \RuntimeException( 'corrupt' );
 		}
-		$body = fread( $file, $length );
+		$body = stream_get_contents( $file, $length );
 		if ( strlen( $body ) !== $length || ! hash_equals( substr( $prefix, 4 ), hash( 'sha256', $body, true ) ) ) {
 			throw new \RuntimeException( 'corrupt' );
 		}

@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\History;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\{JobController,Vault};
 
 defined( 'ABSPATH' ) || exit;
@@ -37,7 +39,7 @@ final class Controller {
 				}
 				$chain->add( $file, $head );
 			} finally {
-				fclose( $file );
+				LocalFiles::close( $file );
 			}
 			delete_user_meta( $owner, 'siteskiff_history_failed' );
 		} catch ( \Throwable ) {
@@ -72,7 +74,7 @@ final class Controller {
 	}
 
 	public function save(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! JobController::allowed() || ! current_user_can( 'export' ) ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! JobController::allowed() || ! current_user_can( 'export' ) ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_history' );
@@ -92,11 +94,12 @@ final class Controller {
 				update_user_meta( $owner, 'siteskiff_update_guard', UpdateGuard::isolated() && isset( $_POST['guard'] ) );
 			} elseif ( 'add' === $op ) {
 				$head = sanitize_key( wp_unslash( $_POST['head'] ?? '' ) );
-				$this->jobs->engine()->download( $id, static function ( $file, $length, $portable ) use ( $chain, $head ) {
+				$base = isset( $_POST['base'] );
+				$this->jobs->engine()->download( $id, static function ( $file, $length, $portable ) use ( $chain, $head, $base ) {
 					if ( $portable ) {
 						throw new \RuntimeException();
 					}
-					$chain->add( $file, $head, isset( $_POST['base'] ) );
+					$chain->add( $file, $head, $base );
 				} );
 			} elseif ( 'download' === $op ) {
 				$chain->recover( $id, static function ( $fp, $point ) {

@@ -1,13 +1,13 @@
 <?php
 defined( 'ABSPATH' ) || exit;
-$labels = $arabic ? array(
+$siteskiff_labels = $siteskiff_arabic ? array(
 	'snapshot' => 'نسخة ملفات', 'portable' => 'حزمة شاملة', 'upload' => 'رفع أرشيف',
 	'peer_pull' => 'استقبال مباشر', 'encrypted_export' => 'تنزيل حزمة مشفّرة', 'drive' => 'Google Drive', 'selective_cli' => 'استرجاع انتقائي عبر CLI',
 ) : array(
 	'snapshot' => 'File snapshot', 'portable' => 'Portable package', 'upload' => 'Archive upload',
 	'peer_pull' => 'Direct pull', 'encrypted_export' => 'Encrypted package download', 'drive' => 'Google Drive', 'selective_cli' => 'Selective CLI restore',
 );
-$reasons = $arabic ? array(
+$siteskiff_reasons = $siteskiff_arabic ? array(
 	'storage' => 'تأكد من التخزين الخاص وصلاحية الكتابة وعدم انشغال المهمة', 'zip' => 'فعّل ZipArchive',
 	'mysqli' => 'فعّل mysqli', 'upload' => 'ارفع الحد الأدنى المسموح به للرفع إلى ٢٤ كيلوبايت', 'export' => 'صلاحية التصدير مطلوبة',
 	'import' => 'صلاحية الاستيراد مطلوبة', 'https' => 'استخدم HTTPS للموقع والإدارة', 'sodium' => 'فعّل امتداد Sodium الأصلي في PHP',
@@ -24,17 +24,17 @@ $reasons = $arabic ? array(
 );
 ?>
 <details id="ss-host" class="ss-host">
-	<summary><?php echo $arabic ? 'متطلبات التشغيل' : 'Host requirements'; ?></summary>
-	<p><?php echo $arabic ? 'الفحص محلي. الاتصال بالخدمات الخارجية ومساحة كل نسخة بيتراجعوا بشكل منفصل.' : 'Local checks only. Verify remote connectivity and available space separately for each job.'; ?></p>
+	<summary><?php echo $siteskiff_arabic ? 'متطلبات التشغيل' : 'Host requirements'; ?></summary>
+	<p><?php echo $siteskiff_arabic ? 'الفحص محلي. الاتصال بالخدمات الخارجية ومساحة كل نسخة بيتراجعوا بشكل منفصل.' : 'Local checks only. Verify remote connectivity and available space separately for each job.'; ?></p>
 	<dl>
-		<?php foreach ( $doctor['checks'] as $feature => $check ) : ?>
+		<?php foreach ( $doctor['checks'] as $siteskiff_feature => $siteskiff_check ) : ?>
 			<div>
-				<dt><?php echo esc_html( $labels[ $feature ] ); ?></dt>
-				<dd class="<?php echo $check['passed'] ? 'ss-host-ok' : 'ss-host-needed'; ?>">
-					<?php if ( $check['passed'] ) : ?>
-						<?php echo $arabic ? 'المتطلبات المحلية متوفرة' : 'Local checks passed'; ?>
+				<dt><?php echo esc_html( $siteskiff_labels[ $siteskiff_feature ] ); ?></dt>
+				<dd class="<?php echo $siteskiff_check['passed'] ? 'ss-host-ok' : 'ss-host-needed'; ?>">
+					<?php if ( $siteskiff_check['passed'] ) : ?>
+						<?php echo $siteskiff_arabic ? 'المتطلبات المحلية متوفرة' : 'Local checks passed'; ?>
 					<?php else : ?>
-						<?php echo esc_html( implode( ' · ', array_map( static fn( $key ) => $reasons[ $key ], $check['missing'] ) ) ); ?>
+						<?php echo esc_html( implode( ' · ', array_map( static fn( $siteskiff_key ) => $siteskiff_reasons[ $siteskiff_key ], $siteskiff_check['missing'] ) ) ); ?>
 					<?php endif; ?>
 				</dd>
 			</div>

@@ -31,6 +31,24 @@ foreach ( array( null, array(), 'unlisted', '../inbox' ) as $bad ) {
 }
 $check( array( "description", "installation", "faq", "screenshots", "changelog" ) === array_keys( $details->sections ), "information tabs" );
 $check( str_contains( $details->banners["low"], "/siteskiff/assets/" ) && 2 === substr_count( $details->sections["screenshots"], "<img " ), "local media" );
+$check( is_array( wp_upload_dir() ) && isset( SiteSkiff\FolderBrowser::media( 0 )['checked'] ), 'media keyset' );
+$check( null === SiteSkiff\AdminRequest::upload( array( 'piece' => array( 'error' => 0, 'size' => 2, 'tmp_name' => __FILE__ ) ), 'piece', 8 ), 'reject non-upload' );
+$check( null === SiteSkiff\AdminRequest::upload( array( 'piece' => array( 'error' => 0, 'size' => 9, 'tmp_name' => array() ) ), 'piece', 8 ), 'reject malformed upload' );
+$original_query = $_GET;
+foreach ( array( array(), '../inbox', 'drive/' ) as $bad ) {
+	$_GET['view'] = $bad;
+	$check( '' === SiteSkiff\AdminRequest::queryKey( 'view' ), 'invalid route input' );
+}
+$_GET = $original_query;
+$path = tempnam( sys_get_temp_dir(), 'ssk-qa-' );
+try {
+	$check( SiteSkiff\LocalFiles::permissions( $path, 0600 ), 'local mode' );
+	$check( SiteSkiff\LocalFiles::remove( $path ) && ! file_exists( $path ), 'local delete' );
+} finally {
+	if ( is_file( $path ) ) {
+		unlink( $path );
+	}
+}
 require __DIR__ . "/admin-request.php";
 wp_set_current_user( 0 );
 $check( 'overview' === SiteSkiff\Admin::screen( 'drive' ) && 'overview' === SiteSkiff\Admin::screen( 'database' ), 'capabilities' );

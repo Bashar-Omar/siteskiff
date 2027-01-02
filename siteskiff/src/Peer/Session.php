@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 final class Session {
 	public static function check( bool $ok, string $code = 'denied' ): void {
 		if ( ! $ok ) {
-			throw new \RuntimeException( $code );
+			\SiteSkiff\Failure::raise( $code );
 		}
 	}
 

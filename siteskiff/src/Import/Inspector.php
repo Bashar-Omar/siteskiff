@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Import;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\Vault;
 use SiteSkiff\Portable\Bundle;
 
@@ -47,7 +49,7 @@ final class Inspector {
 					Streams::check( hash_final( $hash ) === $entry['sha256'] );
 					Vault::sync( $out );
 				} finally {
-					fclose( $out );
+					LocalFiles::close( $out );
 				}
 			}
 			Streams::check( $i === $n );

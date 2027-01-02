@@ -2,6 +2,7 @@
 namespace SiteSkiff;
 
 defined( 'ABSPATH' ) || exit;
+require_once __DIR__ . '/LocalFiles.php';
 
 /** One private job per site/user. A process lock covers data and checkpoint commits. */
 final class Vault {
@@ -11,7 +12,7 @@ final class Vault {
 
 	public function directory(): string {
 		$base = realpath( $this->base );
-		if ( ! $base || ! is_dir( $base ) || ! is_writable( $base ) || ! preg_match( '/^[a-f0-9]{64}$/D', $this->key ) ) {
+		if ( ! $base || ! is_dir( $base ) || ! LocalFiles::writable( $base ) || ! preg_match( '/^[a-f0-9]{64}$/D', $this->key ) ) {
 			throw new \RuntimeException( 'storage' );
 		}
 		foreach ( $this->web_roots as $root ) {
@@ -21,11 +22,11 @@ final class Vault {
 			}
 		}
 		$dir = $base . DIRECTORY_SEPARATOR . 'siteskiff-' . $this->key;
-		if ( ! is_dir( $dir ) && ! @mkdir( $dir, 0700 ) && ! is_dir( $dir ) ) {
+		if ( ! is_dir( $dir ) && ! @LocalFiles::directory( $dir, 0700 ) && ! is_dir( $dir ) ) {
 			throw new \RuntimeException( 'storage' );
 		}
 		clearstatcache( true, $dir );
-		if ( is_link( $dir ) || realpath( $dir ) !== $dir || ! is_writable( $dir ) || ( fileperms( $dir ) & 0077 ) ) {
+		if ( is_link( $dir ) || realpath( $dir ) !== $dir || ! LocalFiles::writable( $dir ) || ( fileperms( $dir ) & 0077 ) ) {
 			throw new \RuntimeException( 'storage' );
 		}
 		if ( function_exists( 'posix_geteuid' ) && fileowner( $dir ) !== posix_geteuid() ) {
@@ -59,12 +60,12 @@ final class Vault {
 			}
 			return $action( $dir, $state );
 		} finally {
-			fclose( $lock );
+			LocalFiles::close( $lock );
 		}
 	}
 
 	public static function open( string $path, string $mode ) {
-		$handle = is_link( $path ) ? false : @fopen( $path, $mode );
+		$handle = LocalFiles::open( $path, $mode );
 		if ( ! $handle ) {
 			throw new \RuntimeException( 'io' );
 		}
@@ -72,13 +73,8 @@ final class Vault {
 	}
 
 	public static function write( $handle, string $data ): void {
-		$pos = 0;
-		while ( $pos < strlen( $data ) ) {
-			$n = fwrite( $handle, substr( $data, $pos ) );
-			if ( ! $n ) {
-				throw new \RuntimeException( 'io' );
-			}
-			$pos += $n;
+		if ( ! LocalFiles::write( $handle, $data ) ) {
+			throw new \RuntimeException( 'io' );
 		}
 	}
 
@@ -95,9 +91,9 @@ final class Vault {
 			self::write( $temp, json_encode( $state, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES ) );
 			self::sync( $temp );
 		} finally {
-			fclose( $temp );
+			LocalFiles::close( $temp );
 		}
-		if ( ! rename( $dir . '/state.tmp', $dir . '/state.json' ) ) {
+		if ( ! LocalFiles::publish( $dir . '/state.tmp', $dir . '/state.json' ) ) {
 			throw new \RuntimeException( 'io' );
 		}
 	}
@@ -106,7 +102,7 @@ final class Vault {
 	public static function release_staging( string $dir ): void {
 		foreach ( array( 'snapshot.ssk', 'inventory', 'exclusions', 'portable.ssdb' ) as $name ) {
 			if ( is_file( $dir . '/' . $name ) ) {
-				@unlink( $dir . '/' . $name );
+				@LocalFiles::remove( $dir . '/' . $name );
 			}
 		}
 	}
@@ -114,7 +110,7 @@ final class Vault {
 	public static function clean( string $dir ): void {
 		foreach ( self::ARTIFACTS as $name ) {
 			$path = $dir . '/' . $name;
-			if ( is_file( $path ) && ! unlink( $path ) ) {
+			if ( is_file( $path ) && ! LocalFiles::remove( $path ) ) {
 				throw new \RuntimeException( 'io' );
 			}
 		}
@@ -125,7 +121,7 @@ final class Vault {
 		$file = self::open( $path, 'c+b' );
 		$size = fstat( $file )['size'];
 		if ( $size < $offset || ( $size > $offset && ! ftruncate( $file, $offset ) ) || 0 !== fseek( $file, $offset ) ) {
-			fclose( $file );
+			LocalFiles::close( $file );
 			throw new \RuntimeException( 'truncated' );
 		}
 		return $file;

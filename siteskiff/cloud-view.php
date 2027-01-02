@@ -31,7 +31,7 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 			<button data-cloud="upload"><?php echo esc_html( \SiteSkiff\Language::text( 'Queue ready package' ) ); ?></button>
 			<button data-cloud="schedule"><?php echo esc_html( \SiteSkiff\Language::text( 'Enable scheduled delivery' ) ); ?></button>
 			<?php if ( \SiteSkiff\Drive\WebClient::enabled() ) : ?>
-				<label><input id="ssc-keep" type="checkbox"><?php echo esc_html( $tr( 'Keep the encrypted client after revoking Google access', 'احتفظ بإعداد التطبيق المشفّر بعد سحب إذن Google' ) ); ?></label>
+				<label><input id="ssc-keep" type="checkbox"><?php echo esc_html( $siteskiff_tr( 'Keep the encrypted client after revoking Google access', 'احتفظ بإعداد التطبيق المشفّر بعد سحب إذن Google' ) ); ?></label>
 			<?php endif; ?>
 			<button data-cloud="disconnect"><?php echo esc_html( \SiteSkiff\Language::text( 'Revoke Google access' ) ); ?></button>
 			<button data-cloud="forget"><?php echo esc_html( \SiteSkiff\Language::text( 'Disconnect locally' ) ); ?></button>
@@ -46,7 +46,7 @@ if ( ! \SiteSkiff\Import\Controller::allowed() ) {
 	<button data-cloud="status"><?php echo esc_html( \SiteSkiff\Language::text( 'Refresh' ) ); ?></button>
 	<p id="ssc-error" role="alert"></p>
 	</section>
-	<section><h3><?php echo esc_html( $tr( 'Recovery key', 'مفتاح الاسترجاع' ) ); ?></h3>
+	<section><h3><?php echo esc_html( $siteskiff_tr( 'Recovery key', 'مفتاح الاسترجاع' ) ); ?></h3>
 	<p><?php echo esc_html( \SiteSkiff\Language::text( 'Save the private recovery key somewhere separate first. Only the public line is needed to encrypt. Losing the private key makes a sealed copy unrecoverable. Keep your original backup.' ) ); ?></p>
 	<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" id="ssc-form">
 		<input type="hidden" name="action" value="siteskiff_seal">

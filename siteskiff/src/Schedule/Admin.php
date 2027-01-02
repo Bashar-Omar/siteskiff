@@ -6,23 +6,33 @@ final class Admin {
 	public function __construct( private Runner $runner ) {}
 
 	public function save(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! Runner::allowed() ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! Runner::allowed() ) {
 			wp_die( 'Denied', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_schedule' );
 		try {
 			$kind = sanitize_key( wp_unslash( $_POST['kind'] ?? '' ) );
 			if ( isset( $_POST['pin'] ) || isset( $_POST['download'] ) ) {
-				$this->runner->record( $kind, (string) ( $_POST['pin'] ?? $_POST['download'] ), isset( $_POST['pin'] ) );
+				$id = sanitize_key( wp_unslash( $_POST['pin'] ?? $_POST['download'] ?? '' ) );
+				if ( ! preg_match( '/^[a-f0-9]{24}$/D', $id ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$this->runner->record( $kind, $id, isset( $_POST['pin'] ) );
 				if ( ! isset( $_POST['pin'] ) ) {
 					exit;
 				}
 			} else {
-				$enabled = isset( $_POST['enabled'] );
-				if ( $enabled && '1' !== ( $_POST['consent'] ?? '' ) ) {
+				$form = wp_unslash( $_POST );
+				$enabled = isset( $form['enabled'] );
+				if ( $enabled && '1' !== ( $form['consent'] ?? null ) ) {
 					throw new \RuntimeException( 'consent' );
 				}
-				$this->runner->configure( $kind, (string) ( $_POST['time'] ?? '' ), (int) ( $_POST['day'] ?? -1 ), $enabled );
+				$time = $form['time'] ?? '';
+				$day = $form['day'] ?? '';
+				if ( ! is_string( $time ) || ! is_string( $day ) || ! preg_match( '/^[0-7]$/D', $day ) ) {
+					throw new \InvalidArgumentException();
+				}
+				$this->runner->configure( $kind, $time, (int) $day, $enabled );
 			}
 			wp_safe_redirect( admin_url( 'admin.php?page=siteskiff&view=schedules&updated=schedule#ss-schedules' ) );
 			exit;

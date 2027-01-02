@@ -1,10 +1,15 @@
 <?php
 namespace SiteSkiff\Peer;
 
+use WpOrg\Requests\{Hooks,Requests,Response};
+use WpOrg\Requests\Transport\Curl;
+
 defined( 'ABSPATH' ) || exit;
 
 /** The only permitted peer request is a form POST to a fixed WordPress endpoint. */
 final class Endpoint {
+	private const MAX_RESPONSE = 1450000;
+
 	public static function site( string $url ): string {
 		$url = rtrim( $url, '/' );
 		if ( strlen( $url ) > 400 || ! preg_match( '~^https://([a-z0-9.-]+\.[a-z]{2,63})(?:/[a-zA-Z0-9_-]+)*$~D', $url, $parts )
@@ -42,65 +47,82 @@ final class Endpoint {
 			throw new \RuntimeException( 'transport' );
 		}
 		$url = self::site( $site ) . '/wp-admin/admin-ajax.php';
-		$host = parse_url( $url, PHP_URL_HOST );
+		$host = wp_parse_url( $url, PHP_URL_HOST );
 		if ( defined( 'WP_HTTP_BLOCK_EXTERNAL' ) && WP_HTTP_BLOCK_EXTERNAL ) {
 			throw new \RuntimeException( 'transport' );
 		}
 		$ip = self::address( @dns_get_record( $host, DNS_A | DNS_AAAA ) ?: array() );
-		$multi = curl_multi_init();
-		$handles = $bodies = $result = array();
-		try {
-			foreach ( $batch as $i => $post ) {
-				$ch = curl_init( $url );
-				$handles[] = $ch;
-				$bodies[ $i ] = '';
-				if ( ! curl_setopt_array( $ch, array(
-					CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query( array( 'action' => 'siteskiff_peer' ) + $post ),
-					CURLOPT_PROXY => '', CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-					CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 18,
-					CURLOPT_RESOLVE => array( "$host:443:$ip" ), CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
-					CURLOPT_HTTPHEADER => array( 'Accept: application/json', 'Accept-Encoding: identity', 'Expect:' ),
-					CURLOPT_WRITEFUNCTION => static function ( $handle, $data ) use ( &$bodies, $i ) {
-						if ( strlen( $data ) + strlen( $bodies[ $i ] ) > 1450000 ) {
-							return 0;
-						}
-						$bodies[ $i ] .= $data;
-						return strlen( $data );
-					},
-				) ) || CURLM_OK !== curl_multi_add_handle( $multi, $ch ) ) {
-					throw new \RuntimeException( 'transport' );
-				}
-			}
-			do {
-				if ( CURLM_OK !== curl_multi_exec( $multi, $running ) ) {
-					throw new \RuntimeException( 'retry' );
-				}
-				if ( $running && -1 === curl_multi_select( $multi, 0.5 ) ) {
-					usleep( 10000 );
-				}
-			} while ( $running );
-			while ( $info = curl_multi_info_read( $multi ) ) {
-				if ( CURLE_OK !== $info['result'] ) {
-					throw new \RuntimeException( 'retry' );
-				}
-			}
-			foreach ( $handles as $i => $handle ) {
-				$status = curl_getinfo( $handle, CURLINFO_RESPONSE_CODE );
-				if ( 200 !== $status ) {
-					throw new \RuntimeException( in_array( $status, array( 409, 429, 500, 502, 503, 504 ), true ) ? 'retry' : 'blocked' );
-				}
-				$body = json_decode( $bodies[ $i ], true, 6 );
-				if ( true !== ( $body['success'] ?? false ) || ! is_array( $body['data'] ?? null ) ) {
-					throw new \RuntimeException( 'blocked' );
-				}
-				$result[] = $body['data'];
-			}
-			return $result;
-		} finally {
-			foreach ( $handles as $handle ) {
-				curl_multi_remove_handle( $multi, $handle );
-			}
-			curl_multi_close( $multi );
+		return $this->send( $url, $host, $ip, $batch );
+	}
+
+	/** Requests owns the multi loop. Only the connection policy needs a cURL hook. */
+	private function send( string $url, string $host, string $ip, array $batch ): array {
+		if ( ! $batch || ! array_is_list( $batch ) || ! class_exists( Requests::class ) || ! class_exists( Curl::class ) ) {
+			throw new \RuntimeException( 'transport' );
 		}
+		$hooks = new Hooks();
+		$pinned = 0;
+		$hooks->register( 'curl.before_multi_add', static function ( $handle ) use ( $host, $ip, &$pinned ) {
+			if ( ! curl_setopt_array( $handle, array(
+				CURLOPT_HTTP_CONTENT_DECODING => false, CURLOPT_PROXY => '', CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+				CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_SSL_VERIFYPEER => true,
+				CURLOPT_CAINFO => ABSPATH . WPINC . '/certificates/ca-bundle.crt',
+				CURLOPT_RESOLVE => array( "$host:443:$ip" ), CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+			) ) ) {
+				throw new \RuntimeException( 'transport' );
+			}
+			++$pinned;
+		} );
+		$hooks->register( 'curl.before_multi_exec', static function () use ( &$pinned, $batch ) {
+			if ( count( $batch ) !== $pinned ) {
+				throw new \RuntimeException( 'transport' );
+			}
+		} );
+		$hooks->register( 'request.progress', static function ( $chunk, $received ) {
+			if ( $received + strlen( $chunk ) > self::MAX_RESPONSE ) {
+				throw new \RuntimeException( 'blocked' );
+			}
+		} );
+		// Accept identity only. Reject unexpected content coding before Requests can inflate it.
+		$hooks->register( 'curl.after_request', static function ( $raw ) {
+			$headers = explode( "\r\n\r\n", $raw, 2 )[0];
+			if ( preg_match( '/^content-encoding\s*:/mi', $headers ) ) {
+				throw new \RuntimeException( 'blocked' );
+			}
+		} );
+		$requests = array();
+		foreach ( $batch as $post ) {
+			$requests[] = array(
+				'url' => $url, 'type' => Requests::POST,
+				'headers' => array( 'Accept' => 'application/json', 'Accept-Encoding' => 'identity', 'Expect' => '' ),
+				'data' => array( 'action' => 'siteskiff_peer' ) + $post,
+			);
+		}
+		try {
+			$responses = Requests::request_multiple( $requests, array(
+				'transport' => Curl::class, 'hooks' => $hooks, 'follow_redirects' => false,
+				'verify' => ABSPATH . WPINC . '/certificates/ca-bundle.crt', 'verifyname' => true,
+				'timeout' => 18, 'connect_timeout' => 5, 'max_bytes' => self::MAX_RESPONSE,
+			) );
+		} catch ( \WpOrg\Requests\Exception ) {
+			throw new \RuntimeException( 'retry' );
+		}
+		$result = array();
+		// A batch is keyed by request number, not completion order.
+		foreach ( array_keys( $requests ) as $index ) {
+			$response = $responses[ $index ] ?? null;
+			if ( ! $response instanceof Response ) {
+				throw new \RuntimeException( 'retry' );
+			}
+			if ( 200 !== $response->status_code ) {
+				throw new \RuntimeException( in_array( $response->status_code, array( 409, 429, 500, 502, 503, 504 ), true ) ? 'retry' : 'blocked' );
+			}
+			$body = json_decode( $response->body, true, 6 );
+			if ( true !== ( $body['success'] ?? false ) || ! is_array( $body['data'] ?? null ) ) {
+				throw new \RuntimeException( 'blocked' );
+			}
+			$result[] = $body['data'];
+		}
+		return $result;
 	}
 }

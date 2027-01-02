@@ -168,8 +168,8 @@ final class Engine {
 			Vault::sync( $file );
 			$s['written'] = ftell( $file );
 		} finally {
-			fclose( $file );
-			fclose( $index );
+			LocalFiles::close( $file );
+			LocalFiles::close( $index );
 		}
 	}
 
@@ -184,13 +184,13 @@ final class Engine {
 				throw new \RuntimeException( 'source_changed' );
 			}
 			$n = min( Frames::BLOCK, $stat['size'] - $offset );
-			$data = $n ? fread( $input, $n ) : '';
+			$data = $n ? stream_get_contents( $input, $n ) : '';
 			if ( false === $data || strlen( $data ) !== $n || Inventory::identity( fstat( $input ) ) !== $local || Inventory::inspect( $path ) !== $local ) {
 				throw new \RuntimeException( 'source_changed' );
 			}
 			return $data;
 		} finally {
-			fclose( $input );
+			LocalFiles::close( $input );
 		}
 	}
 
@@ -247,8 +247,8 @@ final class Engine {
 				++$s['verified'];
 			}
 		} finally {
-			fclose( $file );
-			fclose( $index );
+			LocalFiles::close( $file );
+			LocalFiles::close( $index );
 		}
 	}
 
@@ -277,7 +277,7 @@ final class Engine {
 				}
 				$stream( $file, $size, $bundle );
 			} finally {
-				fclose( $file );
+				LocalFiles::close( $file );
 			}
 		} );
 	}

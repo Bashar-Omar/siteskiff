@@ -1,6 +1,8 @@
 <?php
 namespace SiteSkiff\Drive;
 
+use SiteSkiff\LocalFiles;
+
 use SiteSkiff\Vault;
 use SiteSkiff\Crypto\Envelope;
 
@@ -27,12 +29,12 @@ final class Queue {
 			Envelope::seal( $fp, $out, $public );
 			Vault::sync( $out );
 		} finally {
-			fclose( $out );
+			LocalFiles::close( $out );
 		}
 		$extension = array( 'portable' => 'ssk.zip', 'files' => 'ssk', 'database' => 'ssdb' )[ $kind ];
 		$bytes = filesize( $tmp );
 		$digest = hash_file( 'sha256', $tmp );
-		Api::check( $digest && $bytes > 0 && $bytes <= 68719476736 && rename( $tmp, $path ), 'space' );
+		Api::check( $digest && $bytes > 0 && $bytes <= 68719476736 && LocalFiles::publish( $tmp, $path ), 'space' );
 		$s['queue'][] = array(
 			'id' => $id, 'name' => gmdate( 'Ymd-His' ) . "-$id.$extension.ssx", 'kind' => $kind, 'at' => time(), 'size' => $bytes,
 			'digest' => $digest, 'offset' => 0, 'recipient' => substr( hash( 'sha256', trim( $public ) ), 0, 16 ),
@@ -54,7 +56,7 @@ final class Queue {
 				$job['offset'] = $job['size'];
 				$s['history'] = array_slice( array( $job['id'] => $job ) + $s['history'], 0, 100, true );
 				$save( $s );
-				@unlink( $path );
+				@LocalFiles::remove( $path );
 			}
 			$s['error'] = '';
 			$s['failures'] = $s['after'] = 0;

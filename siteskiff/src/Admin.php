@@ -6,6 +6,12 @@ final class Admin {
 	public function __construct( private Catalog $catalog, private Archive $archive, private JobController $jobs, private Database\Controller $database ) {}
 
 	public function register(): void {
+		add_filter( 'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/siteskiff.php' ), static function ( $links ) {
+			if ( JobController::allowed() ) {
+				array_unshift( $links, '<a href="' . esc_url( self::url() ) . '">' . esc_html( Language::arabic() ? 'فتح SiteSkiff' : 'Open SiteSkiff' ) . '</a>' );
+			}
+			return $links;
+		} );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_post_siteskiff_export', array( $this, 'download' ) );
 	}
@@ -60,7 +66,7 @@ final class Admin {
 			$entry = dirname( __DIR__ ) . '/siteskiff.php';
 			$version = get_file_data( $entry, array( 'plugin' => 'Version' ) )['plugin'];
 			AdminRequest::private_response();
-			$view = self::screen( $_GET['view'] ?? '' );
+			$view = self::screen( AdminRequest::queryKey( 'view' ) );
 			$scripts = array( 'backup' => 'jobs', 'files' => 'jobs', 'database' => 'jobs', 'inbox' => 'import', 'transfer' => 'peer', 'drive' => 'cloud' );
 			wp_enqueue_style( 'siteskiff', plugins_url( 'admin.css', $entry ), array(), $version );
 			wp_enqueue_script( 'siteskiff-workspace', plugins_url( 'workspace.js', $entry ), array(), $version, true );
@@ -78,7 +84,7 @@ final class Admin {
 		if ( ! $this->allowed() ) {
 			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
 		}
-		$view = self::screen( $_GET['view'] ?? '' );
+		$view = self::screen( AdminRequest::queryKey( 'view' ) );
 		$items = 'files' === $view ? $this->catalog->items( true ) : array();
 		$doctor = $this->jobs->doctor();
 		if ( $doctor['storage'] ) {
@@ -98,27 +104,31 @@ final class Admin {
 	}
 
 	public function download(): void {
-		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! $this->allowed() ) {
+		if ( 'POST' !== \SiteSkiff\AdminRequest::method() || ! $this->allowed() ) {
 			wp_die( esc_html__( 'Access denied.', 'siteskiff' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'siteskiff_export' );
 		$root = $this->archive->temp_root();
 		try {
-			$keys  = isset( $_POST['components'] ) && is_array( $_POST['components'] ) ? wp_unslash( $_POST['components'] ) : array();
+			$input = wp_unslash( $_POST );
+			$keys = $input['components'] ?? null;
+			if ( ! is_array( $keys ) || ! array_is_list( $keys ) || array_filter( $keys, 'is_string' ) !== $keys ) {
+				throw new \InvalidArgumentException();
+			}
 			$items = $this->catalog->select( $keys );
 			if ( ! $root || headers_sent() ) {
 				throw new \RuntimeException();
 			}
 			$dir = $root . '/siteskiff-' . bin2hex( random_bytes( 16 ) );
-			if ( ! mkdir( $dir, 0700 ) ) {
+			if ( ! LocalFiles::directory( $dir, 0700 ) ) {
 				throw new \RuntimeException();
 			}
 			$file = $dir . '/components.zip';
 			register_shutdown_function( static function () use ( $file, $dir ) {
 				if ( is_file( $file ) ) {
-					unlink( $file );
+					LocalFiles::remove( $file );
 				}
-				rmdir( $dir );
+				LocalFiles::removeEmpty( $dir );
 			} );
 			$this->archive->build( $items, $file );
 			if ( headers_sent() || ! is_readable( $file ) ) {
@@ -127,7 +137,7 @@ final class Admin {
 			\SiteSkiff\AdminRequest::private_response();
 			header( 'Content-Type: application/zip' );
 			header( 'Content-Disposition: attachment; filename="siteskiff-components.zip"' );
-			readfile( $file );
+			LocalFiles::send( $file );
 			exit;
 		} catch ( \InvalidArgumentException $e ) {
 			wp_die( esc_html__( 'Choose a listed component and retry.', 'siteskiff' ), '', array( 'response' => 400, 'back_link' => true ) );

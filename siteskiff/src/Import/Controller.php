@@ -1,5 +1,7 @@
 <?php
 namespace SiteSkiff\Import;
+
+use SiteSkiff\LocalFiles;
 use SiteSkiff\JobController;
 use SiteSkiff\Vault;
 
@@ -18,20 +20,14 @@ final class Controller {
 	}
 
 	public function ajax(): void {
-		$input = \SiteSkiff\AdminRequest::verify( 'siteskiff_import', 'token', self::allowed() );
+		$data = '';
+		$input = \SiteSkiff\AdminRequest::verify( 'siteskiff_import', 'token', self::allowed(), $data );
 		try {
 			$command = $input['command'];
 			if ( 'unlock' === $command ) {
 				Streams::check( is_ssl() && extension_loaded( 'sodium' ) && is_string( $input['key'] ?? null ) && strlen( $input['key'] ) <= 256 );
 			}
 			$input['limit'] = Inbox::upload_limit( wp_max_upload_size() );
-			$data = '';
-			if ( 'chunk' === $command ) {
-				$file = $_FILES['piece'] ?? array();
-				Streams::check( UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_string( $file['tmp_name'] ?? null ) && is_uploaded_file( $file['tmp_name'] )
-					&& is_int( $file['size'] ?? null ) && $file['size'] > 0 && $file['size'] <= Inbox::CHUNK );
-				$data = file_get_contents( $file['tmp_name'], false, null, 0, Inbox::CHUNK + 1 );
-			}
 			if ( 'begin' === $command ) {
 				$this->jobs->schedule( get_current_user_id() );
 			}
@@ -51,7 +47,7 @@ final class Controller {
 							Streams::check( stream_copy_to_stream( $source, $out ) === $size );
 							Vault::sync( $out );
 						} finally {
-							fclose( $out );
+							LocalFiles::close( $out );
 						}
 						Vault::checkpoint( $dir, array(
 							'version' => 1, 'phase' => 'uploaded', 'revision' => 0, 'id' => bin2hex( random_bytes( 16 ) ),

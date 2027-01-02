@@ -75,7 +75,7 @@ final class Envelope {
 				$record = sodium_crypto_secretstream_xchacha20poly1305_push( $state, $data, $prefix, $tag );
 				self::write( $out, pack( 'N', strlen( $record ) ) . $record );
 			}
-			self::check( '' === fread( $in, 1 ) && feof( $in ) );
+			self::check( '' === stream_get_contents( $in, 1 ) && feof( $in ) );
 		} finally {
 			sodium_memzero( $state );
 		}
@@ -110,7 +110,7 @@ final class Envelope {
 				self::check( $final || ( SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE === $tag && self::BLOCK === strlen( $bytes ) ) );
 				self::write( $out, $bytes );
 			} while ( ! $final );
-			self::check( '' === fread( $in, 1 ) && feof( $in ) );
+			self::check( '' === stream_get_contents( $in, 1 ) && feof( $in ) );
 		} finally {
 			sodium_memzero( $state );
 		}
