@@ -57,14 +57,30 @@ final class Selection {
 	private function collect( int $blog, string $home, string $ids, bool $masked ): array {
 		$args = array(
 			'post_type' => array( 'post', 'page' ), 'post_status' => array( 'publish', 'draft', 'private', 'pending', 'future' ),
-			'posts_per_page' => 501, 'orderby' => 'ID', 'order' => 'ASC', 'suppress_filters' => true,
+			'posts_per_page' => 501, 'orderby' => 'ID', 'order' => 'ASC', 'suppress_filters' => false,
 		);
 		if ( '' !== $ids ) {
 			PrivateFile::check( (bool) preg_match( '/^[1-9]\d*(,[1-9]\d*)*$/D', $ids ) );
-			$args['post__in'] = array_unique( array_map( 'intval', explode( ',', $ids ) ) );
+			$requested = explode( ',', $ids );
+			PrivateFile::check( count( $requested ) <= 500, 'selection' );
+			$args['post__in'] = array_values( array_unique( array_map( 'intval', $requested ) ) );
+			PrivateFile::check( array_map( 'strval', $args['post__in'] ) === $requested, 'selection' );
 		}
 		$posts = get_posts( $args );
-		PrivateFile::check( count( $posts ) <= 500 && ( ! $ids || count( $posts ) === count( $args['post__in'] ) ), 'selection' );
+		// Respect site visibility filters and reject any substitution of requested IDs.
+		PrivateFile::check( is_array( $posts ) && count( $posts ) <= 500, 'selection' );
+		$seen = array();
+		foreach ( $posts as $post ) {
+			$id = (int) ( $post->ID ?? 0 );
+			PrivateFile::check( $id > 0 && ! isset( $seen[ $id ] )
+				&& in_array( $post->post_type ?? null, $args['post_type'], true )
+				&& in_array( $post->post_status ?? null, $args['post_status'], true ), 'selection' );
+			$seen[ $id ] = true;
+		}
+		if ( isset( $args['post__in'] ) ) {
+			PrivateFile::check( count( $seen ) === count( $args['post__in'] )
+				&& ! array_diff( $args['post__in'], array_keys( $seen ) ), 'selection' );
+		}
 		$site = array( 'blog' => $blog, 'home' => $masked ? '' : $home, 'posts' => array(), 'terms' => array(), 'media' => array() );
 		foreach ( $posts as $post ) {
 			$id = (int) $post->ID;

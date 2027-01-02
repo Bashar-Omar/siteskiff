@@ -44,3 +44,9 @@ No blanket ignores or check exclusions. Resolve the remaining diagnostics or obt
 ## Verification scope
 
 Local tests covered EN and AR panel rendering, denied admin requests, malformed uploads, media pagination entry, local filesystem transport, resumption, portable packages, offline verification, encrypted envelopes, scheduled policy, transaction isolation, interrupted reads, selective rollback and replica mapping. The loopback TLS test uses the installed Requests library and an ephemeral test certificate. It checks the production pin before remapping only the local port. It bypasses public DNS selection in the fixture and cannot certify live connectivity. No new provider consent, full production restore, human accessibility result or independent security assessment is claimed.
+
+## Additional scope
+
+The default CLI check also reported a filter override in the sandbox content export and an exclusion parameter in Portable/Review. The exporter now respects site visibility filters and rejects substitutions, repeated IDs, unsupported post types or statuses and missing requested IDs. A whole-site selection in this optional content tool means the posts visible with the site's filters active. Review the inventory before proceeding. The separate file and table engines are unchanged by these post query rules.
+
+The exclusion parameter belongs to the private review report format. It is a serialized field, never an argument to a post query. Preserve compatibility and provide that context to reviewers. Run the broader CLI check separately from the category comparison above.

@@ -16,16 +16,29 @@ function wp_json_encode( ...$args ) { return json_encode( ...$args ); }
 function get_userdata( $id ) { return 4 === $id; }
 function is_object_in_taxonomy( ...$args ) { return false; }
 function get_posts( $args ) {
+	if ( false !== $args['suppress_filters'] ) {
+		throw new LogicException( 'Visibility filters disabled' );
+	}
 	$posts = array();
 	foreach ( array( 2, 3 ) as $id ) {
 		$posts[] = (object) array(
-			'ID' => $id, 'post_author' => 154, 'post_title' => 'Client Name', 'post_type' => 'page', 'post_parent' => 2 === $id ? 0 : 2,
+			'ID' => $id, 'post_author' => 154, 'post_title' => 'Client Name', 'post_type' => 'page', 'post_status' => 'publish', 'post_parent' => 2 === $id ? 0 : 2,
 			'post_excerpt' => '01234567890', 'post_content' => 'client@example.test, 123 Example Street',
 		);
 	}
 	return $posts;
 }
-$bundle = ( new Selection() )->export( array( 'masked' => true ) );
+foreach ( array( '3,4', '2,2', '2', '2,9999999999999999999999' ) as $ids ) {
+	try {
+		( new Selection() )->export( array( 'masked' => true, 'ids' => $ids ) );
+		throw new LogicException( 'Accepted a changed post selection' );
+	} catch ( RuntimeException $error ) {
+		if ( 'selection' !== $error->getMessage() ) {
+			throw $error;
+		}
+	}
+}
+$bundle = ( new Selection() )->export( array( 'masked' => true, 'ids' => '3,2' ) );
 if ( preg_match( '/Client|example|01234567890|Street|154/i', json_encode( $bundle ) ) ) {
 	throw new LogicException( 'Unexpected personal data' );
 }

@@ -2,6 +2,8 @@
 
 ## 0.24.0-alpha.1 • 2027-01-02
 
+- Respect site filters on sandbox post exports and verify the exact ID set returned.
+
 - Centralize private file and database operations, use the core direct transport for local file permissions and deletion, and restore driver settings after replica jobs.
 - Use WordPress Requests for pinned peer batches. Add a loopback TLS regression fixture.
 - Validate upload metadata with the authenticated POST, scope template variables and keep internal failure codes bounded.
